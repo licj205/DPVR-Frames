@@ -1,0 +1,217 @@
+"""业务用例在重装或未绑定状态下恢复登录、目标绑定和首页。"""
+import os
+from pathlib import PurePosixPath
+
+# 前置等待遗留导入的上限。这些时间计入用例自身超时，按用例超时动态缩放，
+# 保证前置最多占用用例预算的 IMPORT_BUDGET_RATIO，剩余时间留给用例本体。
+IMPORT_IDLE_WAIT = 90
+IMPORT_IDLE_RECHECK = 20
+IMPORT_CLEAR_TIMEOUT = 240
+IMPORT_BUDGET_RATIO = 0.4
+
+
+def _import_budget():
+    """返回 (wait, recheck, clear_timeout)，按用例超时缩放前置等待时间。"""
+    try:
+        case_timeout = int(os.environ.get('GLASSES_CASE_TIMEOUT', '0'))
+    except ValueError:
+        case_timeout = 0
+    if case_timeout <= 0:
+        return IMPORT_IDLE_WAIT, IMPORT_IDLE_RECHECK, IMPORT_CLEAR_TIMEOUT
+    ceiling = max(20, int(case_timeout * IMPORT_BUDGET_RATIO))
+    # 三个等待按 45% / 10% / 45% 分配前置预算，且各自不超过默认上限。
+    return (min(IMPORT_IDLE_WAIT, int(ceiling * .45)),
+            min(IMPORT_IDLE_RECHECK, int(ceiling * .10)),
+            min(IMPORT_CLEAR_TIMEOUT, int(ceiling * .45)))
+
+
+SELF_MANAGED_BINDING_FILES = {'test_pairing.py', 'test_pairing_cards.py', 'test_guide.py'}
+AUTH_FILES = {'test_auth.py'}
+
+
+def _node_parts(nodeid):
+    path, _, name = nodeid.replace('\\', '/').partition('::')
+    return PurePosixPath(path).name, name
+
+
+def _is_auth_case(nodeid):
+    """账号流程用例必须自己控制登录/注册状态，不能被统一登录前置改写。"""
+    filename, _ = _node_parts(nodeid)
+    return filename in AUTH_FILES
+
+
+def _is_self_managed_binding_case(nodeid):
+    """配对/引导用例自己建立绑定与引导状态，但账号登录应统一前置。"""
+    filename, name = _node_parts(nodeid)
+    normalized = name.lower().replace('unpair', '').replace('unbind', '')
+    return (filename in SELF_MANAGED_BINDING_FILES
+            or name == 'test_nearby_card_cancel'
+            or 'pair' in normalized
+            or 'bind' in normalized)
+
+
+def needs_business_preparation(nodeid):
+    """业务用例统一恢复登录+绑定+引导；配对/引导/账号用例不自动绑定。"""
+    # Frame 与 VisionRay 使用同一套账号体系，configs/auth_private.json 已配置测试账号。
+    return not (_is_auth_case(nodeid) or _is_self_managed_binding_case(nodeid))
+
+
+def needs_login_preparation(nodeid):
+    """配对/引导用例仍自己管绑定，但账号登录不能在批次开头靠顺序碰运气。"""
+    return _is_self_managed_binding_case(nodeid)
+
+
+def prepare_business(android, *, force=False):
+    from .auth import AuthPage
+    from .home_device import HomeDevicePage
+    from .pairing import PairingPage, discovery_panel
+
+    android.ensure_foreground()
+    auth = AuthPage(android)
+    fresh = force or auth.has('tv_login_by_email') or any(android.find(key) for key in (
+        'pair.add', 'pair.tutorial_begin', 'pair.skip_title')) or discovery_panel(android) is not None
+    if not fresh:
+        return
+    android.log('business-preparation', '恢复登录、目标绑定并跳过新手引导')
+    # 解绑成功后 APP 可能自动展示附近设备卡片。它是正常未绑定状态，
+    # 先关闭模态卡片再恢复账号导航，避免在卡片上等待底部导航超时。
+    if discovery_panel(android) is not None:
+        PairingPage(android).cancel_discovery()
+        android.log('business-preparation', '关闭解绑后附近设备卡片，继续恢复目标绑定')
+    if auth.has('tv_login_by_email'):
+        auth.login_for_pairing()
+    else:
+        auth.registered()
+    pairing = PairingPage(android)
+    original = pairing.options.copy()
+    try:
+        pairing.options.update(skip_tutorial=True, require_pairing_prompt=False)
+        HomeDevicePage(android).connected()
+    finally:
+        pairing.options.clear()
+        pairing.options.update(original)
+    android.capture('business-preparation-target-ready')
+
+
+def prepare_login(android):
+    """配对/引导用例专用前置：只恢复测试账号登录，不绑定、不解绑、不跳过引导。
+
+    强制重装后账号状态会被清空，而配对/引导用例必须自己控制绑定与引导状态，
+    不能走 ``prepare_business`` 的自动绑定。这里只补登录这一环，避免批次开头
+    的 PAIR/UG 撞上登录页后退回桌面。已经处于配对/引导/首页等自管状态时直接放行。
+    """
+    from .auth import AuthPage
+    from .errors import TestBlocked
+    from .pairing import discovery_panel
+
+    android.ensure_foreground()
+    auth = AuthPage(android)
+
+    def self_managed_state():
+        # 这些页面要么已经登录，要么必须保留给用例自己建立前置状态。
+        # 引导内页（如 1/13 的「Press the top button」）只有 Skip / tvPageCount，
+        # 没有 Begin 或 Explore Glasses 标题，必须单独识别，不能被账号页恢复打断。
+        tutorial_activity = android.context['config'].get('pairing', {}).get('tutorial_activity', '')
+        # 设备管理页（MyDevicesActivity）同样属于已登录状态：设备切换配对用例
+        # （H-DM_033/034/035）会自己从这里 Add Device 进入配对流程，前置若把它
+        # 拉去账号页，auth.home() 会等不到账号页控件而超时。
+        current_activity = android.driver.current_activity or ''
+        return (discovery_panel(android) is not None
+                or bool(tutorial_activity and current_activity.endswith(tutorial_activity))
+                or current_activity.endswith('MyDevicesActivity')
+                or any(android.find(key) for key in (
+                    'pair.add', 'pair.home_title', 'pair.tutorial_begin',
+                    'pair.tutorial_title', 'pair.skip', 'pair.models_title',
+                    'pair.prepare_title', 'pair.searching', 'pair.results')))
+
+    if self_managed_state():
+        android.log('login-precondition', '已处于配对/引导/首页，保留用例自管状态')
+        return
+
+    if auth.has('tv_login_by_email'):
+        android.log('login-precondition', '检测到登录入口，统一恢复测试账号（不改绑定状态）')
+        auth.login_for_pairing()
+    else:
+        # 桌面或未知二级页：由 AuthPage.home 负责把 APP 拉回账号页并完成登录。
+        android.log('login-precondition', '账号状态未知，经账号页确认后恢复登录')
+        auth.home()
+        if auth.el('hint').text != auth.email:
+            raise TestBlocked(f'当前账号不是指定测试账号：{auth.el("hint").text}；不自动切换账号。')
+
+    android.wait(lambda: self_managed_state() or auth.all('tabIcon') or auth.has('tv_login_by_email'),
+                 '登录完成后回到主流程', 20)
+    if auth.has('tv_login_by_email'):
+        raise TestBlocked('统一登录前置执行后仍停留在登录页。')
+
+    # auth.home() 可能把页面停在“我的”；回到首页入口即可，后续绑定仍由用例自己完成。
+    if not self_managed_state():
+        tabs = auth.all('tabIcon')
+        if tabs:
+            tabs[0].click()
+            android.wait(lambda: self_managed_state() or bool(auth.all('tabIcon')),
+                         '从账号页回到首页入口', 12)
+    android.capture('login-precondition-ready')
+    android.log('login-precondition-ready', '测试账号已登录，绑定与引导状态未改动')
+
+
+def _importing_titles(gallery):
+    return [e.text.strip() for e in gallery.all('status_title_tv')
+            if 'importing' in e.text.strip().lower()]
+
+
+def ensure_import_idle(android):
+    """业务用例前置：确认首页没有 Importing 进度且待导入通知归零。
+
+    上一条用例若在导入中途被中断，首页会遗留 ``Importing x/y`` 进度或待导入
+    通知；后续用例（尤其是设置时长弹窗）会被导入卡片遮挡而级联失败。这里在
+    每条业务用例开始前：先等待遗留导入结束，仍有待导入媒资则先导入清空，
+    最后确认首页干净。清不掉时抛 TestBlocked（记为 BLOCKED，而非级联 FAIL）。
+
+    等待上限按用例超时动态缩放，最多占用用例预算的一定比例，避免前置把短
+    用例（如 120 秒的 Cam_000）整体拖超时。
+    """
+    from .errors import TestBlocked, WaitTimeout
+    from .gallery import GalleryPage
+
+    wait, recheck, clear_timeout = _import_budget()
+    android.log('import-idle-budget', {'wait': wait, 'recheck': recheck, 'clear': clear_timeout})
+    gallery = GalleryPage(android)
+    # open_home 内部已恢复登录/绑定并返回首页，无需再单独调用 HomeDevicePage.home。
+    gallery.open_home()
+
+    titles = _importing_titles(gallery)
+    if titles:
+        android.log('import-idle-wait', '首页存在遗留导入进度：' + ' | '.join(titles))
+        try:
+            android.wait(lambda: not _importing_titles(gallery),
+                         '前置：等待遗留导入完成', wait, handle_popups=False)
+        except WaitTimeout:
+            # 导入长时间不结束（上一用例遗留的僵死任务），先记录现场再判阻塞；
+            # 不在这里强行清数据，避免破坏用例自身对导入时长的验证。
+            android.capture('import-idle-timeout')
+            titles = _importing_titles(gallery)
+            raise TestBlocked('首页遗留导入在 ' + str(wait) + ' 秒内未完成：' + ' | '.join(titles))
+
+    # 导入进度结束后复查一次页面（导入完成会重绘通知卡片）。
+    gallery.open_home()
+    remaining = _importing_titles(gallery)
+    if remaining:
+        try:
+            android.wait(lambda: not _importing_titles(gallery),
+                         '前置：复查遗留导入完成', recheck, handle_popups=False)
+        except WaitTimeout:
+            android.capture('import-idle-recheck-timeout')
+            raise TestBlocked('复查时首页导入仍未结束：' + ' | '.join(_importing_titles(gallery)))
+
+    count = gallery.pending_count_or_zero('home')
+    if count:
+        android.log('import-idle-clear', f'前置先行导入清空 {count} 条遗留待导入媒资')
+        try:
+            gallery.import_from('home', timeout=clear_timeout)
+        except Exception as exc:
+            android.capture('import-idle-clear-failed')
+            raise TestBlocked('前置导入清空遗留媒资失败：' + str(exc).splitlines()[0]) from None
+        count = gallery.pending_count_or_zero('home')
+        if count:
+            raise TestBlocked(f'前置导入后首页仍有 {count} 条待导入媒资，未达到归零。')
+    android.log('import-idle-ready', '首页无 Importing 进度、待导入通知归零')

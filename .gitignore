@@ -1,0 +1,43 @@
+# Python / tooling caches
+.venv/
+**/.venv/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+**/.pytest_cache/
+
+# Vendored third-party packages (install from requirements.txt instead)
+vendor/
+**/vendor/
+
+# Test runs, evidence, downloads and temporary files
+runs/
+**/runs/
+work/downloads/
+work/tmp/
+*.log
+*.sqlite3
+*.db
+nul
+
+# Temporary UI dumps / screenshots from local debugging
+.fb_scroll.xml
+.fb_ui.xml
+.final_pair_ui.xml
+.final_ui.xml
+.frame_ui.xml
+.home_ui.xml
+.pair_ui.xml
+.verify_ui.xml
+/*.png
+
+# Private credentials and locally selected runtime state
+configs/*_private.json
+configs/workbench_state.json
+configs/media_batch_state.json
+
+# Archived / legacy copies
+*.7z
+拍照录像+媒资导入/
+.VisionRay_冒烟测试用例_Frame编号.ref/

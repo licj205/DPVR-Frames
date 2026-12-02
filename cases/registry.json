@@ -1,0 +1,7 @@
+{
+  "common": "common/registry.json",
+  "products": {
+    "Frame": "frame/registry.json"
+  },
+  "reuse": {}
+}

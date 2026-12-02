@@ -1,0 +1,614 @@
+{
+  "sheet": "G1_G3_G6",
+  "cases": [
+    {
+      "row": 2,
+      "id": "PAIR_004",
+      "title": "滑动到指定眼镜并配对",
+      "module": "设备配对/附近设备/横向切换",
+      "automation_id": "DPVRFrames_0086"
+    },
+    {
+      "row": 3,
+      "id": "PAIR_005",
+      "title": "附近设备卡片正确展示",
+      "module": "设备配对/附近设备/设备卡片",
+      "automation_id": "DPVRFrames_0087"
+    },
+    {
+      "row": 2,
+      "id": "PAIR_001",
+      "title": "绑定 DPVR G1",
+      "module": "配对/绑定设备",
+      "automation_id": "DPVRFrames_0001"
+    },
+    {
+      "row": 3,
+      "id": "PAIR_002",
+      "title": "绑定 DPVR G3",
+      "module": "配对/绑定设备",
+      "automation_id": "DPVRFrames_0002"
+    },
+    {
+      "row": 4,
+      "id": "PAIR_003",
+      "title": "绑定 DPVR G6",
+      "module": "配对/绑定设备",
+      "automation_id": "DPVRFrames_0003"
+    },
+    {
+      "row": 5,
+      "id": "UG_001",
+      "title": "点击Begin开始新手引导",
+      "module": "使用引导/引导入口",
+      "automation_id": "DPVRFrames_0004"
+    },
+    {
+      "row": 6,
+      "id": "UG_002",
+      "title": "点击Skip跳过引导",
+      "module": "使用引导/Skip弹窗",
+      "automation_id": "DPVRFrames_0005"
+    },
+    {
+      "row": 7,
+      "id": "UG_003",
+      "title": "点击【Done】结束引导",
+      "module": "使用引导/Done按钮",
+      "automation_id": "DPVRFrames_0006"
+    },
+    {
+      "row": 8,
+      "id": "H-DM_001",
+      "title": "导航切换正常",
+      "module": "首页与设备管理/首页展示/底部导航栏",
+      "automation_id": "DPVRFrames_0007"
+    },
+    {
+      "row": 9,
+      "id": "H-DM_002",
+      "title": "断连后自动回连",
+      "module": "首页与设备管理/设备回连/回连机制",
+      "automation_id": "DPVRFrames_0008"
+    },
+    {
+      "row": 10,
+      "id": "H-DM_003",
+      "title": "APP后台拉距回连",
+      "module": "首页与设备管理/设备回连/后台保活（仅Android）",
+      "automation_id": "DPVRFrames_0009"
+    },
+    {
+      "row": 11,
+      "id": "H-DM_004",
+      "title": "APP后台开关手机蓝牙回连",
+      "module": "首页与设备管理/设备回连/后台保活（仅Android）",
+      "automation_id": "DPVRFrames_0010"
+    },
+    {
+      "row": 12,
+      "id": "H-DM_005",
+      "title": "APP后台眼镜开机回连",
+      "module": "首页与设备管理/设备回连/后台保活（仅Android）",
+      "automation_id": "DPVRFrames_0011"
+    },
+    {
+      "row": 13,
+      "id": "H-DM_006",
+      "title": "重启APP回连",
+      "module": "首页与设备管理/设备回连/回连场景",
+      "automation_id": "DPVRFrames_0012"
+    },
+    {
+      "row": 14,
+      "id": "H-DM_007",
+      "title": "切换设备后重启APP回连",
+      "module": "首页与设备管理/设备回连/回连场景",
+      "automation_id": "DPVRFrames_0013"
+    },
+    {
+      "row": 15,
+      "id": "H-DM_008",
+      "title": "眼镜关机/开机回连",
+      "module": "首页与设备管理/设备回连/回连场景",
+      "automation_id": "DPVRFrames_0014"
+    },
+    {
+      "row": 16,
+      "id": "H-DM_009",
+      "title": "眼镜拉距回连",
+      "module": "首页与设备管理/设备回连/回连场景",
+      "automation_id": "DPVRFrames_0015"
+    },
+    {
+      "row": 17,
+      "id": "H-DM_010",
+      "title": "手机开关蓝牙回连",
+      "module": "首页与设备管理/设备回连/回连场景",
+      "automation_id": "DPVRFrames_0016"
+    },
+    {
+      "row": 18,
+      "id": "H-DM_011",
+      "title": "充电状态更新",
+      "module": "首页与设备管理/设备卡片/电量显示",
+      "automation_id": "DPVRFrames_0017"
+    },
+    {
+      "row": 19,
+      "id": "H-DM_012",
+      "title": "点击触发拍照识图",
+      "module": "首页与设备管理/功能卡片/拍照识图",
+      "automation_id": "DPVRFrames_0018"
+    },
+    {
+      "row": 20,
+      "id": "H-DM_013",
+      "title": "点击跳转翻译页面",
+      "module": "首页与设备管理/功能卡片/翻译",
+      "automation_id": "DPVRFrames_0019"
+    },
+    {
+      "row": 21,
+      "id": "H-DM_014",
+      "title": "点击跳转录音机页面",
+      "module": "首页与设备管理/功能卡片/录音机",
+      "automation_id": "DPVRFrames_0020"
+    },
+    {
+      "row": 22,
+      "id": "H-DM_015",
+      "title": "对话翻译功能检查",
+      "module": "首页与设备管理/功能卡片/翻译",
+      "automation_id": "DPVRFrames_0021"
+    },
+    {
+      "row": 23,
+      "id": "H-DM_016",
+      "title": "同声传译功能检查",
+      "module": "首页与设备管理/功能卡片/翻译",
+      "automation_id": "DPVRFrames_0022"
+    },
+    {
+      "row": 24,
+      "id": "H-DM_017",
+      "title": "录音播放",
+      "module": "首页与设备管理/录音机",
+      "automation_id": "DPVRFrames_0023"
+    },
+    {
+      "row": 25,
+      "id": "H-DM_018",
+      "title": "录音分享",
+      "module": "首页与设备管理/录音机",
+      "automation_id": "DPVRFrames_0024"
+    },
+    {
+      "row": 26,
+      "id": "H-DM_019",
+      "title": "录音删除",
+      "module": "首页与设备管理/录音机",
+      "automation_id": "DPVRFrames_0025"
+    },
+    {
+      "row": 27,
+      "id": "H-DM_020",
+      "title": "点击跳转AI对话记录页面",
+      "module": "首页与设备管理/功能卡片/DP AI",
+      "automation_id": "DPVRFrames_0026"
+    },
+    {
+      "row": 28,
+      "id": "H-DM_021",
+      "title": "跳转AI设置页面",
+      "module": "首页与设备管理/设置/DP AI",
+      "automation_id": "DPVRFrames_0027"
+    },
+    {
+      "row": 29,
+      "id": "H-DM_022",
+      "title": "跳转拍摄设置页面",
+      "module": "首页与设备管理/设置/Capture",
+      "automation_id": "DPVRFrames_0028"
+    },
+    {
+      "row": 30,
+      "id": "H-DM_023",
+      "title": "跳转系统设置页面",
+      "module": "首页与设备管理/设置/System",
+      "automation_id": "DPVRFrames_0029"
+    },
+    {
+      "row": 31,
+      "id": "H-DM_024",
+      "title": "进入设备系统设置",
+      "module": "首页与设备管理/设备管理页/设备设置入口",
+      "automation_id": "DPVRFrames_0030"
+    },
+    {
+      "row": 32,
+      "id": "H-DM_025",
+      "title": "多设备列表正确展示",
+      "module": "首页与设备管理/设备管理/设备列表",
+      "automation_id": "DPVRFrames_0031"
+    },
+    {
+      "row": 33,
+      "id": "H-DM_026",
+      "title": "Nova设置入口可点击",
+      "module": "首页与设备管理/设备管理/设备列表",
+      "automation_id": "DPVRFrames_0032"
+    },
+    {
+      "row": 34,
+      "id": "H-DM_027",
+      "title": "G1设置入口可点击",
+      "module": "首页与设备管理/设备管理/设备列表",
+      "automation_id": "DPVRFrames_0033"
+    },
+    {
+      "row": 35,
+      "id": "H-DM_028",
+      "title": "G3设置入口可点击",
+      "module": "首页与设备管理/设备管理/设备列表",
+      "automation_id": "DPVRFrames_0034"
+    },
+    {
+      "row": 36,
+      "id": "H-DM_029",
+      "title": "G6设置入口可点击",
+      "module": "首页与设备管理/设备管理/设备列表",
+      "automation_id": "DPVRFrames_0035"
+    },
+    {
+      "row": 37,
+      "id": "H-DM_030",
+      "title": "切换已绑定设备，当前设备已连接",
+      "module": "首页与设备管理/设备管理/设备切换",
+      "automation_id": "DPVRFrames_0036"
+    },
+    {
+      "row": 38,
+      "id": "H-DM_031",
+      "title": "切换已绑定设备，当前设备已断开连接",
+      "module": "首页与设备管理/设备管理/设备切换",
+      "automation_id": "DPVRFrames_0037"
+    },
+    {
+      "row": 39,
+      "id": "H-DM_032",
+      "title": "Nova配对流程",
+      "module": "首页与设备管理/设备管理/设备切换",
+      "automation_id": "DPVRFrames_0038"
+    },
+    {
+      "row": 40,
+      "id": "H-DM_033",
+      "title": "G1配对流程",
+      "module": "首页与设备管理/设备管理/设备切换",
+      "automation_id": "DPVRFrames_0039"
+    },
+    {
+      "row": 41,
+      "id": "H-DM_034",
+      "title": "G3配对流程",
+      "module": "首页与设备管理/设备管理/设备切换",
+      "automation_id": "DPVRFrames_0040"
+    },
+    {
+      "row": 42,
+      "id": "H-DM_035",
+      "title": "G6配对流程",
+      "module": "首页与设备管理/设备管理/设备切换",
+      "automation_id": "DPVRFrames_0041"
+    },
+    {
+      "row": 43,
+      "id": "IMP_001",
+      "title": "APP启动，发现新媒资",
+      "module": "媒资导入/卡片显示",
+      "automation_id": "DPVRFrames_0042"
+    },
+    {
+      "row": 44,
+      "id": "IMP_002",
+      "title": "APP已启动，新增媒资",
+      "module": "媒资导入/卡片显示/首页",
+      "automation_id": "DPVRFrames_0043"
+    },
+    {
+      "row": 45,
+      "id": "IMP_003",
+      "title": "混合导入-首页",
+      "module": "媒资导入/不同场景导入",
+      "automation_id": "DPVRFrames_0044"
+    },
+    {
+      "row": 46,
+      "id": "IMP_004",
+      "title": "混合导入-空间",
+      "module": "媒资导入/不同场景导入",
+      "automation_id": "DPVRFrames_0045"
+    },
+    {
+      "row": 47,
+      "id": "Space_001",
+      "title": "同时删除手机相册内容（部分下载场景）",
+      "module": "媒资列表",
+      "automation_id": "DPVRFrames_0046"
+    },
+    {
+      "row": 48,
+      "id": "Space_002",
+      "title": "混合下载",
+      "module": "媒资列表",
+      "automation_id": "DPVRFrames_0047"
+    },
+    {
+      "row": 49,
+      "id": "Space_003",
+      "title": "仅删除APP相册",
+      "module": "媒资详情/图片/删除",
+      "automation_id": "DPVRFrames_0048"
+    },
+    {
+      "row": 50,
+      "id": "Space_004",
+      "title": "同时删除手机相册内容",
+      "module": "媒资详情",
+      "automation_id": "DPVRFrames_0049"
+    },
+    {
+      "row": 51,
+      "id": "Space_005",
+      "title": "G系列下载验证",
+      "module": "媒资详情/下载",
+      "automation_id": "DPVRFrames_0050"
+    },
+    {
+      "row": 52,
+      "id": "Space_006",
+      "title": "视频播放/暂停",
+      "module": "媒资详情/视频",
+      "automation_id": "DPVRFrames_0051"
+    },
+    {
+      "row": 53,
+      "id": "Space_007",
+      "title": "G系列下载验证",
+      "module": "媒资详情/下载",
+      "automation_id": "DPVRFrames_0052"
+    },
+    {
+      "row": 54,
+      "id": "Space_008",
+      "title": "同时删除手机相册内容",
+      "module": "媒资详情/删除",
+      "automation_id": "DPVRFrames_0053"
+    },
+    {
+      "row": 55,
+      "id": "AI_001",
+      "title": "子页面返回正常",
+      "module": "AI对话记录/设置入口",
+      "automation_id": "DPVRFrames_0054"
+    },
+    {
+      "row": 56,
+      "id": "AI_002",
+      "title": "音色切换",
+      "module": "AI助手设置/音色选择",
+      "automation_id": "DPVRFrames_0055"
+    },
+    {
+      "row": 57,
+      "id": "AI_003",
+      "title": "唤醒退出教程-英文",
+      "module": "AI助手设置/使用教程",
+      "automation_id": "DPVRFrames_0056"
+    },
+    {
+      "row": 58,
+      "id": "AI_004",
+      "title": "语音控制教程-英文",
+      "module": "AI助手设置/使用教程",
+      "automation_id": "DPVRFrames_0057"
+    },
+    {
+      "row": 59,
+      "id": "AI_005",
+      "title": "语音问问题教程-英文",
+      "module": "AI助手设置/使用教程",
+      "automation_id": "DPVRFrames_0058"
+    },
+    {
+      "row": 60,
+      "id": "AI_006",
+      "title": "拍照识图教程-英文",
+      "module": "AI助手设置/使用教程",
+      "automation_id": "DPVRFrames_0059"
+    },
+    {
+      "row": 61,
+      "id": "Cam_001",
+      "title": "开启水印后下载照片添加水印",
+      "module": "拍摄设置/拍摄设置主页面/照片水印开关",
+      "automation_id": "DPVRFrames_0060"
+    },
+    {
+      "row": 62,
+      "id": "Cam_002",
+      "title": "开启水印后分享照片添加水印",
+      "module": "拍摄设置/拍摄设置主页面/照片水印开关",
+      "automation_id": "DPVRFrames_0061"
+    },
+    {
+      "row": 63,
+      "id": "Cam_003",
+      "title": "开启水印后导入视频添加水印",
+      "module": "拍摄设置/拍摄设置主页面/视频水印开关",
+      "automation_id": "DPVRFrames_0062"
+    },
+    {
+      "row": 64,
+      "id": "Cam_004",
+      "title": "开启自动保存相册，导入图片+视频自动保存",
+      "module": "拍摄设置/拍摄设置主页面/自动保存到相册开关",
+      "automation_id": "DPVRFrames_0063"
+    },
+    {
+      "row": 65,
+      "id": "Cam_005",
+      "title": "修改眼镜视频录制时长",
+      "module": "拍摄设置/视频时长设置弹窗/时长选择功能",
+      "automation_id": "DPVRFrames_0064"
+    },
+    {
+      "row": 66,
+      "id": "SS_001",
+      "title": "切换录音时长成功",
+      "module": "系统设置/录音时长/切换操作",
+      "automation_id": "DPVRFrames_0065"
+    },
+    {
+      "row": 67,
+      "id": "SS_002",
+      "title": "重启眼镜成功",
+      "module": "系统设置/重启眼镜/确定操作",
+      "automation_id": "DPVRFrames_0066"
+    },
+    {
+      "row": 68,
+      "id": "SS_003",
+      "title": "恢复出厂设置成功",
+      "module": "系统设置/恢复出厂设置/确定操作",
+      "automation_id": "DPVRFrames_0067"
+    },
+    {
+      "row": 69,
+      "id": "SS_004",
+      "title": "单台设备取消配对",
+      "module": "系统设置/取消配对/点击操作",
+      "automation_id": "DPVRFrames_0068"
+    },
+    {
+      "row": 70,
+      "id": "SS_005",
+      "title": "多台设备取消其中一台",
+      "module": "系统设置/取消配对/点击操作",
+      "automation_id": "DPVRFrames_0069"
+    },
+    {
+      "row": 71,
+      "id": "F-OTA_001",
+      "title": "蓝牙固件更新成功",
+      "module": "OTA固件更新/蓝牙",
+      "automation_id": "DPVRFrames_0070"
+    },
+    {
+      "row": 72,
+      "id": "F-OTA_002",
+      "title": "WiFi固件更新成功",
+      "module": "OTA固件更新/WiFi",
+      "automation_id": "DPVRFrames_0071"
+    },
+    {
+      "row": 73,
+      "id": "F-OTA_003",
+      "title": "APP弹窗_蓝牙固件强制更新",
+      "module": "OTA弹窗更新/蓝牙",
+      "automation_id": "DPVRFrames_0072"
+    },
+    {
+      "row": 74,
+      "id": "F-OTA_004",
+      "title": "APP弹窗_WIFI固件非强制更新",
+      "module": "OTA弹窗更新/WiFi",
+      "automation_id": "DPVRFrames_0073"
+    },
+    {
+      "row": 75,
+      "id": "MY_001",
+      "title": "Account跳转",
+      "module": "我的/My页面/列表项跳转",
+      "automation_id": "DPVRFrames_0074"
+    },
+    {
+      "row": 76,
+      "id": "MY_002",
+      "title": "File History跳转",
+      "module": "我的/My页面/列表项跳转",
+      "automation_id": "DPVRFrames_0075"
+    },
+    {
+      "row": 77,
+      "id": "MY_003",
+      "title": "Background Activity Permission跳转（仅Android）",
+      "module": "我的/My页面/列表项跳转",
+      "automation_id": "DPVRFrames_0076"
+    },
+    {
+      "row": 78,
+      "id": "MY_004",
+      "title": "Permission跳转",
+      "module": "我的/My页面/列表项跳转",
+      "automation_id": "DPVRFrames_0077"
+    },
+    {
+      "row": 79,
+      "id": "MY_005",
+      "title": "Personal Info & Privacy跳转",
+      "module": "我的/My页面/列表项跳转",
+      "automation_id": "DPVRFrames_0078"
+    },
+    {
+      "row": 80,
+      "id": "MY_006",
+      "title": "Feedback跳转",
+      "module": "我的/My页面/列表项跳转",
+      "automation_id": "DPVRFrames_0079"
+    },
+    {
+      "row": 81,
+      "id": "MY_007",
+      "title": "About App跳转",
+      "module": "我的/My页面/列表项跳转",
+      "automation_id": "DPVRFrames_0080"
+    },
+    {
+      "row": 82,
+      "id": "MY_008",
+      "title": "默认设备提交反馈（功能异常）",
+      "module": "我的/意见反馈/选择设备（新增）",
+      "automation_id": "DPVRFrames_0081"
+    },
+    {
+      "row": 83,
+      "id": "MY_009",
+      "title": "选择设备后提交反馈（产品建议）",
+      "module": "我的/意见反馈/选择设备（新增）",
+      "automation_id": "DPVRFrames_0082"
+    },
+    {
+      "row": 84,
+      "id": "LLM_001",
+      "title": "指令词识别成功",
+      "module": "AI语音助手/大模型识别/指令（funcall）",
+      "automation_id": "DPVRFrames_0083"
+    },
+    {
+      "row": 85,
+      "id": "LLM_002",
+      "title": "大模型在线识别成功",
+      "module": "AI语音助手/大模型识别/在线识别",
+      "automation_id": "DPVRFrames_0084"
+    },
+    {
+      "row": 86,
+      "id": "LLM_003",
+      "title": "通讯录联系人拨号成功",
+      "module": "AI语音助手/拨打电话/通讯录拨号",
+      "automation_id": "DPVRFrames_0085"
+    }
+  ]
+}

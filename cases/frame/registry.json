@@ -1,0 +1,944 @@
+[
+  {
+    "sheet": "G1_G3_G6",
+    "id": "PAIR_004",
+    "node": "cases/frame/test_pairing.py::test_nearby_swipe_pair",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 120,
+    "automation_id": "DPVRFrames_0086",
+    "execution_order": 1
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "PAIR_005",
+    "node": "cases/frame/test_pairing.py::test_nearby_card_cancel",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 120,
+    "automation_id": "DPVRFrames_0087",
+    "execution_order": 2
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "PAIR_001",
+    "node": "cases/frame/test_pairing.py::test_bind_g1",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 180,
+    "automation_id": "DPVRFrames_0001",
+    "execution_order": 3
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "PAIR_002",
+    "node": "cases/frame/test_pairing.py::test_bind_g3",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 180,
+    "automation_id": "DPVRFrames_0002",
+    "execution_order": 4
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "PAIR_003",
+    "node": "cases/frame/test_pairing.py::test_bind_g6",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 180,
+    "automation_id": "DPVRFrames_0003",
+    "execution_order": 5
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "UG_001",
+    "node": "cases/frame/test_guide.py::test_begin",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 180,
+    "automation_id": "DPVRFrames_0004",
+    "execution_order": 4
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "UG_002",
+    "node": "cases/frame/test_guide.py::test_skip_after_rebind",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 180,
+    "automation_id": "DPVRFrames_0005",
+    "execution_order": 5
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "UG_003",
+    "node": "cases/frame/test_guide.py::test_done",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 180,
+    "automation_id": "DPVRFrames_0006",
+    "execution_order": 6
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "H-DM_001",
+    "node": "cases/frame/test_home_device.py::test_bottom_navigation",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 180,
+    "automation_id": "DPVRFrames_0007",
+    "execution_order": 7
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "H-DM_002",
+    "node": "cases/frame/test_smoke.py::test_case[DPVRFrames_0008]",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 180,
+    "automation_id": "DPVRFrames_0008",
+    "execution_order": 8
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "H-DM_003",
+    "node": "cases/frame/test_smoke.py::test_case[DPVRFrames_0009]",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 180,
+    "automation_id": "DPVRFrames_0009",
+    "execution_order": 9
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "H-DM_004",
+    "node": "cases/frame/test_smoke.py::test_case[DPVRFrames_0010]",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 180,
+    "automation_id": "DPVRFrames_0010",
+    "execution_order": 10
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "H-DM_005",
+    "node": "cases/frame/test_smoke.py::test_case[DPVRFrames_0011]",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 180,
+    "automation_id": "DPVRFrames_0011",
+    "execution_order": 11
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "H-DM_006",
+    "node": "cases/frame/test_home_device.py::test_restart_reconnect",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 180,
+    "automation_id": "DPVRFrames_0012",
+    "execution_order": 12
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "H-DM_007",
+    "node": "cases/frame/test_smoke.py::test_case[DPVRFrames_0013]",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 180,
+    "automation_id": "DPVRFrames_0013",
+    "execution_order": 13
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "H-DM_008",
+    "node": "cases/frame/test_smoke.py::test_case[DPVRFrames_0014]",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 180,
+    "automation_id": "DPVRFrames_0014",
+    "execution_order": 14
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "H-DM_009",
+    "node": "cases/frame/test_smoke.py::test_case[DPVRFrames_0015]",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 180,
+    "automation_id": "DPVRFrames_0015",
+    "execution_order": 15
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "H-DM_010",
+    "node": "cases/frame/test_home_device.py::test_bluetooth_reconnect",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 180,
+    "automation_id": "DPVRFrames_0016",
+    "execution_order": 16
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "H-DM_011",
+    "node": "cases/frame/test_smoke.py::test_case[DPVRFrames_0017]",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 180,
+    "automation_id": "DPVRFrames_0017",
+    "execution_order": 17
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "H-DM_012",
+    "node": "cases/frame/test_home_device.py::test_visual_search",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 180,
+    "automation_id": "DPVRFrames_0018",
+    "execution_order": 18
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "H-DM_013",
+    "node": "cases/frame/test_home_device.py::test_translation",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 180,
+    "automation_id": "DPVRFrames_0019",
+    "execution_order": 19
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "H-DM_014",
+    "node": "cases/frame/test_home_device.py::test_recorder",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 180,
+    "automation_id": "DPVRFrames_0020",
+    "execution_order": 20
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "H-DM_015",
+    "node": "cases/frame/test_smoke.py::test_case[DPVRFrames_0021]",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 180,
+    "automation_id": "DPVRFrames_0021",
+    "execution_order": 21
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "H-DM_016",
+    "node": "cases/frame/test_smoke.py::test_case[DPVRFrames_0022]",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 180,
+    "automation_id": "DPVRFrames_0022",
+    "execution_order": 22
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "H-DM_017",
+    "node": "cases/frame/test_smoke.py::test_case[DPVRFrames_0023]",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 180,
+    "automation_id": "DPVRFrames_0023",
+    "execution_order": 23
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "H-DM_018",
+    "node": "cases/frame/test_smoke.py::test_case[DPVRFrames_0024]",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 180,
+    "automation_id": "DPVRFrames_0024",
+    "execution_order": 24
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "H-DM_019",
+    "node": "cases/frame/test_smoke.py::test_case[DPVRFrames_0025]",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 180,
+    "automation_id": "DPVRFrames_0025",
+    "execution_order": 25
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "H-DM_021",
+    "node": "cases/frame/test_home_device.py::test_dp_ai_settings",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 180,
+    "automation_id": "DPVRFrames_0027",
+    "execution_order": 27
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "H-DM_023",
+    "node": "cases/frame/test_home_device.py::test_system_settings",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 180,
+    "automation_id": "DPVRFrames_0029",
+    "execution_order": 29
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "H-DM_024",
+    "node": "cases/frame/test_home_device.py::test_device_system_settings",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 180,
+    "automation_id": "DPVRFrames_0030",
+    "execution_order": 30
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "H-DM_025",
+    "node": "cases/frame/test_smoke.py::test_case[DPVRFrames_0031]",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 180,
+    "automation_id": "DPVRFrames_0031",
+    "execution_order": 31
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "H-DM_027",
+    "node": "cases/frame/test_home_device.py::test_g1_device_settings",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 180,
+    "automation_id": "DPVRFrames_0033",
+    "execution_order": 33
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "H-DM_028",
+    "node": "cases/frame/test_home_device.py::test_g3_device_settings",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 180,
+    "automation_id": "DPVRFrames_0034",
+    "execution_order": 34
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "H-DM_029",
+    "node": "cases/frame/test_home_device.py::test_g6_device_settings",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 180,
+    "automation_id": "DPVRFrames_0035",
+    "execution_order": 35
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "H-DM_030",
+    "node": "cases/frame/test_smoke.py::test_case[DPVRFrames_0036]",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 180,
+    "automation_id": "DPVRFrames_0036",
+    "execution_order": 36
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "H-DM_031",
+    "node": "cases/frame/test_smoke.py::test_case[DPVRFrames_0037]",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 180,
+    "automation_id": "DPVRFrames_0037",
+    "execution_order": 37
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "H-DM_033",
+    "node": "cases/frame/test_pairing.py::test_g1_pair_flow",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 180,
+    "automation_id": "DPVRFrames_0039",
+    "execution_order": 39
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "H-DM_034",
+    "node": "cases/frame/test_pairing.py::test_g3_pair_flow",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 180,
+    "automation_id": "DPVRFrames_0040",
+    "execution_order": 40
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "H-DM_035",
+    "node": "cases/frame/test_pairing.py::test_g6_pair_flow",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 180,
+    "automation_id": "DPVRFrames_0041",
+    "execution_order": 41
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "IMP_001",
+    "node": "cases/frame/test_gallery.py::test_import_card_on_home_and_gallery",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 300,
+    "automation_id": "DPVRFrames_0042",
+    "execution_order": 42
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "IMP_002",
+    "node": "cases/frame/test_gallery.py::test_each_media_updates_import_count",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 300,
+    "automation_id": "DPVRFrames_0043",
+    "execution_order": 43
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "IMP_003",
+    "node": "cases/frame/test_gallery.py::test_import_from_home",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 900,
+    "automation_id": "DPVRFrames_0044",
+    "execution_order": 44
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "IMP_004",
+    "node": "cases/frame/test_gallery.py::test_import_from_gallery",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 900,
+    "automation_id": "DPVRFrames_0045",
+    "execution_order": 45
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "Space_001",
+    "node": "cases/frame/test_gallery.py::test_delete_image_and_video_from_app_and_phone",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 1200,
+    "automation_id": "DPVRFrames_0046",
+    "execution_order": 46
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "Space_002",
+    "node": "cases/frame/test_gallery_download.py::test_g7_mixed_download",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 1800,
+    "automation_id": "DPVRFrames_0047",
+    "execution_order": 47
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "Space_003",
+    "node": "cases/frame/test_gallery.py::test_delete_image_from_app",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 1800,
+    "automation_id": "DPVRFrames_0048",
+    "execution_order": 48
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "Space_004",
+    "node": "cases/frame/test_gallery.py::test_delete_image_from_app_and_phone",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 1800,
+    "automation_id": "DPVRFrames_0049",
+    "execution_order": 49
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "Space_005",
+    "node": "cases/frame/test_gallery.py::test_download_image",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 1800,
+    "automation_id": "DPVRFrames_0050",
+    "execution_order": 50
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "Space_006",
+    "node": "cases/frame/test_gallery.py::test_video_playback",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 1800,
+    "automation_id": "DPVRFrames_0051",
+    "execution_order": 51
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "Space_007",
+    "node": "cases/frame/test_gallery.py::test_download_video",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 1800,
+    "automation_id": "DPVRFrames_0052",
+    "execution_order": 52
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "Space_008",
+    "node": "cases/frame/test_gallery.py::test_delete_video_from_app_and_phone",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 1800,
+    "automation_id": "DPVRFrames_0053",
+    "execution_order": 53
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "AI_001",
+    "node": "cases/frame/test_smoke.py::test_case[DPVRFrames_0054]",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 180,
+    "automation_id": "DPVRFrames_0054",
+    "execution_order": 54
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "AI_002",
+    "node": "cases/frame/test_ai_settings.py::test_ai_voice_type",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 180,
+    "automation_id": "DPVRFrames_0055",
+    "execution_order": 55
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "AI_003",
+    "node": "cases/frame/test_ai_settings.py::test_ai_wake_exit_english",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 180,
+    "automation_id": "DPVRFrames_0056",
+    "execution_order": 56
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "AI_004",
+    "node": "cases/frame/test_ai_settings.py::test_ai_voice_control_english",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 180,
+    "automation_id": "DPVRFrames_0057",
+    "execution_order": 57
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "AI_005",
+    "node": "cases/frame/test_ai_settings.py::test_ai_questions_english",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 180,
+    "automation_id": "DPVRFrames_0058",
+    "execution_order": 58
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "AI_006",
+    "node": "cases/frame/test_ai_settings.py::test_ai_visual_search_english",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 180,
+    "automation_id": "DPVRFrames_0059",
+    "execution_order": 59
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "Cam_001",
+    "node": "cases/frame/test_capture_settings.py::test_photo_watermark_download",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 600,
+    "automation_id": "DPVRFrames_0060",
+    "execution_order": 60
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "Cam_002",
+    "node": "cases/frame/test_capture_settings.py::test_photo_watermark_share",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 600,
+    "automation_id": "DPVRFrames_0061",
+    "execution_order": 61
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "Cam_003",
+    "node": "cases/frame/test_capture_settings.py::test_video_watermark",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 600,
+    "automation_id": "DPVRFrames_0062",
+    "execution_order": 62
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "Cam_004",
+    "node": "cases/frame/test_capture_settings.py::test_auto_save_album",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 600,
+    "automation_id": "DPVRFrames_0063",
+    "execution_order": 63
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "Cam_005",
+    "node": "cases/frame/test_capture_settings.py::test_capture_video_duration[Cam_005]",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 1200,
+    "automation_id": "DPVRFrames_0064",
+    "execution_order": 64
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "SS_001",
+    "node": "cases/frame/test_system_settings.py::test_system_recording_duration",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 300,
+    "automation_id": "DPVRFrames_0065",
+    "execution_order": 65
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "SS_002",
+    "node": "cases/frame/test_system_settings.py::test_system_restart",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 300,
+    "automation_id": "DPVRFrames_0066",
+    "execution_order": 66
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "SS_003",
+    "node": "cases/frame/test_system_settings.py::test_system_factory_reset",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 600,
+    "automation_id": "DPVRFrames_0067",
+    "execution_order": 67
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "SS_004",
+    "node": "cases/frame/test_system_settings.py::test_system_single_unbind",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 600,
+    "automation_id": "DPVRFrames_0068",
+    "execution_order": 68
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "SS_005",
+    "node": "cases/frame/test_smoke.py::test_case[DPVRFrames_0069]",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 180,
+    "automation_id": "DPVRFrames_0069",
+    "execution_order": 69
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "F-OTA_001",
+    "node": "cases/frame/test_firmware_ota.py::test_bluetooth_firmware_update",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 1800,
+    "automation_id": "DPVRFrames_0070",
+    "execution_order": 70
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "F-OTA_002",
+    "node": "cases/frame/test_firmware_ota.py::test_wifi_firmware_update",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 1800,
+    "automation_id": "DPVRFrames_0071",
+    "execution_order": 71
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "F-OTA_003",
+    "node": "cases/frame/test_firmware_ota.py::test_bluetooth_forced_update_on_start",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 1800,
+    "automation_id": "DPVRFrames_0072",
+    "execution_order": 72
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "F-OTA_004",
+    "node": "cases/frame/test_firmware_ota.py::test_wifi_optional_update_on_start",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 1800,
+    "automation_id": "DPVRFrames_0073",
+    "execution_order": 73
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "MY_001",
+    "node": "cases/frame/test_my.py::test_account",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 180,
+    "automation_id": "DPVRFrames_0074",
+    "execution_order": 74
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "MY_002",
+    "node": "cases/frame/test_my.py::test_file_history",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 180,
+    "automation_id": "DPVRFrames_0075",
+    "execution_order": 75
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "MY_003",
+    "node": "cases/frame/test_my.py::test_background_activity_permission",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 180,
+    "automation_id": "DPVRFrames_0076",
+    "execution_order": 76
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "MY_004",
+    "node": "cases/frame/test_my.py::test_permission",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 180,
+    "automation_id": "DPVRFrames_0077",
+    "execution_order": 77
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "MY_005",
+    "node": "cases/frame/test_my.py::test_personal_info_privacy",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 180,
+    "automation_id": "DPVRFrames_0078",
+    "execution_order": 78
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "MY_006",
+    "node": "cases/frame/test_my.py::test_feedback_navigation",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 180,
+    "automation_id": "DPVRFrames_0079",
+    "execution_order": 79
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "MY_007",
+    "node": "cases/frame/test_my.py::test_about_app",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 180,
+    "automation_id": "DPVRFrames_0080",
+    "execution_order": 80
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "MY_008",
+    "node": "cases/frame/test_my.py::test_feedback_bug_allow",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 300,
+    "automation_id": "DPVRFrames_0081",
+    "execution_order": 81
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "MY_009",
+    "node": "cases/frame/test_my.py::test_feedback_idea_deny",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 300,
+    "automation_id": "DPVRFrames_0082",
+    "execution_order": 82
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "LLM_001",
+    "node": "cases/frame/test_smoke.py::test_case[DPVRFrames_0083]",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 180,
+    "automation_id": "DPVRFrames_0083",
+    "execution_order": 83
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "LLM_002",
+    "node": "cases/frame/test_smoke.py::test_case[DPVRFrames_0084]",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 180,
+    "automation_id": "DPVRFrames_0084",
+    "execution_order": 84
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "LLM_003",
+    "node": "cases/frame/test_smoke.py::test_case[DPVRFrames_0085]",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 180,
+    "automation_id": "DPVRFrames_0085",
+    "execution_order": 85
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "H-DM_111",
+    "node": "cases/frame/test_phone_assistant.py::test_phone_assistant_card",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 180,
+    "automation_id": "DPVRFrames_0088",
+    "execution_order": 86
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "H-DM_112",
+    "node": "cases/frame/test_smoke.py::test_case[UNIMPLEMENTED]",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 180,
+    "automation_id": "",
+    "execution_order": 9999,
+    "unimplemented": true
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "H-DM_113",
+    "node": "cases/frame/test_phone_assistant.py::test_phone_assistant_guide",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 180,
+    "automation_id": "DPVRFrames_0089",
+    "execution_order": 86
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "H-DM_114",
+    "node": "cases/frame/test_smoke.py::test_case[UNIMPLEMENTED]",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 180,
+    "automation_id": "",
+    "execution_order": 9999,
+    "unimplemented": true
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "Cam_000",
+    "node": "cases/frame/test_home_device.py::test_capture_settings_entry",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 120,
+    "automation_id": "DPVRFrames_0091",
+    "execution_order": 91
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "H-DM_115",
+    "node": "cases/frame/test_phone_assistant.py::test_phone_assistant_back",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 180,
+    "automation_id": "DPVRFrames_0090",
+    "execution_order": 87
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "Cam_008",
+    "node": "cases/frame/test_capture_settings.py::test_capture_video_duration[Cam_008]",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 400,
+    "automation_id": "DPVRFrames_0092",
+    "execution_order": 92
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "Cam_009",
+    "node": "cases/frame/test_capture_settings.py::test_capture_video_duration[Cam_009]",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 400,
+    "automation_id": "DPVRFrames_0093",
+    "execution_order": 93
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "Cam_010",
+    "node": "cases/frame/test_capture_settings.py::test_capture_video_duration[Cam_010]",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 400,
+    "automation_id": "DPVRFrames_0094",
+    "execution_order": 94
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "Cam_011",
+    "node": "cases/frame/test_capture_settings.py::test_capture_video_duration[Cam_011]",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 600,
+    "automation_id": "DPVRFrames_0095",
+    "execution_order": 95
+  },
+  {
+    "sheet": "G1_G3_G6",
+    "id": "Cam_012",
+    "node": "cases/frame/test_capture_settings.py::test_capture_video_duration[Cam_012]",
+    "requires": [],
+    "glasses_adb_required": false,
+    "timeout_seconds": 1200,
+    "automation_id": "DPVRFrames_0096",
+    "execution_order": 96
+  }
+]

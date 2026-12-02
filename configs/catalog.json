@@ -1,0 +1,165 @@
+{
+  "common": {
+    "package": "com.dpvr.frames.android",
+    "activity": "com.dpvr.android.appguide.activity.SplashActivity",
+    "locale": "en",
+    "appium_url": "http://127.0.0.1:4723",
+    "capabilities": {
+      "photo": null,
+      "video": null,
+      "voice": null,
+      "translation": null,
+      "firmware": null
+    },
+    "elements": {
+      "my.about": {
+        "by": "xpath",
+        "value": "//*[@resource-id='com.dpvr.frames.android:id/title' and @text='About App']"
+      },
+      "pair.add": {
+        "by": "id",
+        "value": "com.dpvr.frames.android:id/btn_empty_add_device"
+      },
+      "pair.models_title": {
+        "by": "xpath",
+        "value": "//*[@package=\"com.dpvr.frames.android\" and @text=\"Select Your Glasses\"]"
+      },
+      "pair.binding_failed": {
+        "by": "xpath",
+        "value": "//*[@package=\"com.dpvr.frames.android\" and @text=\"Binding Failed\"]"
+      },
+      "pair.models_scroll": {
+        "by": "id",
+        "value": "com.dpvr.frames.android:id/scrollContent"
+      },
+      "pair.prepare_title": {
+        "by": "xpath",
+        "value": "//*[@package=\"com.dpvr.frames.android\" and @text=\"Pairing Ready\"]"
+      },
+      "pair.next": {
+        "by": "id",
+        "value": "com.dpvr.frames.android:id/btn_next"
+      },
+      "pair.searching": {
+        "by": "id",
+        "value": "com.dpvr.frames.android:id/tv_searching"
+      },
+      "pair.results": {
+        "by": "id",
+        "value": "com.dpvr.frames.android:id/tv_check_reasons"
+      },
+      "pair.tutorial_title": {
+        "by": "xpath",
+        "value": "//*[@package=\"com.dpvr.frames.android\" and @text=\"Explore Glasses\"]"
+      },
+      "pair.tutorial_begin": {
+        "by": "id",
+        "value": "com.dpvr.frames.android:id/btnBegin"
+      },
+      "pair.skip": {
+        "by": "id",
+        "value": "com.dpvr.frames.android:id/tvSkip"
+      },
+      "pair.skip_title": {
+        "by": "xpath",
+        "value": "//*[@package=\"com.dpvr.frames.android\" and @text=\"Skip guidance?\"]"
+      },
+      "pair.skip_confirm": {
+        "by": "id",
+        "value": "com.dpvr.frames.android:id/tv_confirm",
+        "requires": {
+          "by": "xpath",
+          "value": "//*[@package='com.dpvr.frames.android' and ((@resource-id='com.dpvr.frames.android:id/tv_title' and contains(@text,'guid')) or (@resource-id='com.dpvr.frames.android:id/tvDesc' and contains(@text,'guide'))) ]"
+        },
+        "fallback": {
+          "by": "xpath",
+          "value": "//*[@package='com.dpvr.frames.android' and @clickable='true' and (@text='Skip' or @text='Yes, skip it')]"
+        }
+      },
+      "pair.home_title": {
+        "by": "id",
+        "value": "com.dpvr.frames.android:id/devices_title"
+      }
+    },
+    "pairing": {
+      "model_label_id": "com.dpvr.frames.android:id/tvDeviceName",
+      "device_name_id": "com.dpvr.frames.android:id/tv_device_name",
+      "max_scrolls": 12,
+      "search_timeout": 45,
+      "bind_timeout": 65,
+      "tutorial_activity": "com.dpvr.android.appguide.activity.TutorialActivity",
+      "require_pairing_prompt": true,
+      "late_popup_timeout": 60,
+      "optional_observation_seconds": 30,
+      "skip_tutorial": false,
+      "home_activity": "com.dpvr.android.home.HomeActivity"
+    },
+    "popup_rules": [
+      {
+        "name": "bluetooth_pair",
+        "packages": [
+          "com.android.settings",
+          "com.android.bluetooth",
+          "android"
+        ],
+        "titles": [
+          "Bluetooth pairing request",
+          "蓝牙配对请求"
+        ],
+        "confirm_texts": [
+          "Pair",
+          "配对"
+        ],
+        "action": {
+          "by": "xpath",
+          "value": "//*[@resource-id=\"android:id/button1\" and (@text=\"Pair\" or @text=\"配对\") and (@package=\"com.android.settings\" or @package=\"com.android.bluetooth\" or @package=\"android\")]"
+        }
+      },
+      {
+        "name": "app_update",
+        "packages": [
+          "com.dpvr.frames.android"
+        ],
+        "titles": [
+          "New Update"
+        ],
+        "confirm_texts": [
+          "Update"
+        ],
+        "action": {
+          "by": "xpath",
+          "value": "//*[@package=\"com.dpvr.frames.android\" and @text=\"Cancel\"]"
+        }
+      },
+      {
+        "name": "firmware_update",
+        "packages": [
+          "com.dpvr.frames.android"
+        ],
+        "titles": [
+          "Firmware Update"
+        ],
+        "confirm_texts": [
+          "Update Now"
+        ],
+        "action": {
+          "by": "xpath",
+          "value": "//*[@resource-id=\"com.dpvr.frames.android:id/tv_cancel\" and @text=\"Cancel\"]"
+        }
+      }
+    ]
+  },
+  "products": {
+    "Frame": {
+      "models": {
+        "G1": {"pairing": {"model_label": "DPVR G1"}},
+        "G3": {"pairing": {"model_label": "DPVR G3"}},
+        "G6": {"pairing": {"model_label": "DPVR G6"}}
+      },
+      "configured": true,
+      "capabilities": {"pairing": true},
+      "name_pattern": "DPVR\\s+(G1|G3|G6)_[^\\s]+",
+      "auto_model": true
+    }
+  }
+}
