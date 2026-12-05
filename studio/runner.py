@@ -254,10 +254,11 @@ class RunLock:
         self.file.close()
 
 
-def execute(root, source, mapping, selected, context, stop, emit, timeout=180):
+def execute(root, source, mapping, selected, context, stop, emit, timeout=180, priorities=None):
     root = Path(root).resolve()
     with RunLock(root):
-        return _execute(root, source, mapping, selected, context, stop, emit, timeout)
+        return _execute(root, source, mapping, selected, context, stop, emit, timeout,
+                        priorities=priorities)
 
 
 def sheet_runs(selected, contexts, sheet_targets=None):
@@ -278,7 +279,27 @@ def sheet_runs(selected, contexts, sheet_targets=None):
     return [(contexts[index], sheets) for index, sheets in groups]
 
 
-def execute_many(root, source, mapping, selected, contexts, stop, emit, timeout=180, sheet_targets=None):
+def effective_priority(case, entries=None):
+    """用例的有效优先级：注册表重排后的 effective_priority 优先，缺失时用表格原值。"""
+    item = (entries or {}).get((case['sheet'], case['id'])) or {}
+    value = item.get('effective_priority') or case.get('effective_priority') or case.get('priority') or ''
+    return str(value).strip().upper()
+
+
+def priority_filtered(cases, priorities, entries=None):
+    """按有效优先级过滤用例；priorities 为空表示不限制。
+
+    必须按 effective_priority 判断：注册表把每个模块实际执行的最高优先级重排为 P0，
+    G05 这类没有原始 P0 的模块，只有按重排值才能被「仅 P0」选中。
+    """
+    if not priorities:
+        return list(cases)
+    wanted = {str(p).strip().upper() for p in priorities}
+    return [case for case in cases if effective_priority(case, entries) in wanted]
+
+
+def execute_many(root, source, mapping, selected, contexts, stop, emit, timeout=180,
+                 sheet_targets=None, priorities=None):
     """同一手机按 Sheet 顺序串行运行；前一组失败不影响下一组。"""
     root = Path(root).resolve()
     if not contexts:
@@ -288,11 +309,18 @@ def execute_many(root, source, mapping, selected, contexts, stop, emit, timeout=
     batch_folder.mkdir(parents=True)
     modules = inspect(source, mapping)
     runs = sheet_runs(selected, contexts, sheet_targets)
-    total = sum(len(modules[sheet]['cases']) for _, sheets in runs for sheet in sheets)
+    total = 0
+    for context, sheets in runs:
+        entries = registry(root, context['config']['product'])
+        total += sum(len(priority_filtered(modules[sheet]['cases'], priorities, entries))
+                     for sheet in sheets)
     if 'G5_全量' in selected:
-        total = sum(len(runnable_modules(modules, registry(root, ctx['config']['product']))[sheet]['cases'])
-                    if sheet == 'G5_全量' else len(modules[sheet]['cases'])
-                    for ctx, sheets in runs for sheet in sheets)
+        total = 0
+        for ctx, sheets in runs:
+            entries = registry(root, ctx['config']['product'])
+            runnable = runnable_modules(modules, entries)
+            total += sum(len(priority_filtered(runnable[sheet]['cases'], priorities, entries))
+                         for sheet in sheets)
     results = []
     case_results = []
     summary = collections.defaultdict(collections.Counter)
@@ -317,15 +345,24 @@ def execute_many(root, source, mapping, selected, contexts, stop, emit, timeout=
             try:
                 entries = registry(root, context['config']['product'])
                 runnable = runnable_modules(modules, entries)
+                planned = [case for sheet in run_sheets
+                           for case in priority_filtered(runnable[sheet]['cases'], priorities, entries)]
+                # 不起空轮次：先按优先级得到本轮计划，再看计划里有没有适用本型号的用例。
                 applicable = any((item := entries.get((sheet, case['id']))) and case_applies(item, context['config'])
-                                 for sheet in run_sheets for case in runnable[sheet]['cases'])
+                                 for sheet in run_sheets
+                                 for case in planned)
                 if not applicable:
+                    if planned:
+                        status, error = 'NOT_IMPLEMENTED', '所选模块暂无适用于此型号的自动化用例。'
+                    else:
+                        status, error = 'NOT_RUN', '所选优先级在该型号下没有用例。'
                     row = {'model': model, 'glasses_name': context['glasses_name'],
-                           'status': 'NOT_IMPLEMENTED', 'folder': '',
-                           'error': '所选模块暂无适用于此型号的自动化用例。', 'summary': {}, 'export': 'SKIPPED'}
-                    emit('model_error', f'{model}：所选模块暂无适用的自动化用例，继续下一个型号。')
+                           'status': status, 'folder': '',
+                           'error': error, 'summary': {}, 'export': 'SKIPPED'}
+                    emit('model_error', f'{model}：{error}继续下一个型号。')
                 else:
-                    result = _execute(root, source, mapping, run_sheets, context, stop, forward, timeout)
+                    result = _execute(root, source, mapping, run_sheets, context, stop, forward, timeout,
+                                      priorities=priorities)
                     manifest = result['manifest']
                     row = {'model': model, 'glasses_name': context['glasses_name'],
                            'status': manifest['state'], 'folder': result['folder'],
@@ -384,7 +421,7 @@ def execute_many(root, source, mapping, selected, contexts, stop, emit, timeout=
             'manifest': manifest, 'models': results, 'cases': case_results}
 
 
-def _execute(root, source, mapping, selected, context, stop, emit, timeout):
+def _execute(root, source, mapping, selected, context, stop, emit, timeout, priorities=None):
     # 执行入口再次解析，防止绕过窗口时使用与名称不符的型号配置。
     from .config import resolve_device
     old = context.get('config', {})
@@ -463,12 +500,22 @@ def _execute(root, source, mapping, selected, context, stop, emit, timeout):
     save_json(folder / 'context.json', context)
     connection = sqlite3.connect(folder / 'results.sqlite')
     connection.row_factory = sqlite3.Row
-    connection.execute('CREATE TABLE results (sheet TEXT, id TEXT, status TEXT, detail TEXT, duration REAL, PRIMARY KEY(sheet,id))')
+    connection.execute('CREATE TABLE results (sheet TEXT, id TEXT, status TEXT, detail TEXT, duration REAL, review TEXT, PRIMARY KEY(sheet,id))')
     all_cases = list({(c['sheet'], c['id']): c for m in modules.values() for c in m['cases']}.values())
-    connection.executemany('INSERT INTO results VALUES (?, ?, ?, ?, ?)',
+    connection.executemany('INSERT INTO results (sheet, id, status, detail, duration) VALUES (?, ?, ?, ?, ?)',
                            [(c['sheet'], c['id'], 'NOT_RUN', '未选择模块' if c['sheet'] not in selected else '尚未执行', 0) for c in all_cases])
     connection.commit()
     plan = ordered_plan([c for c in all_cases if c['sheet'] in selected], selected, entries)
+    plan = priority_filtered(plan, priorities, entries)
+    if priorities:
+        # 未选中的优先级不参与本轮执行，结果里明确标注原因。
+        skipped = [c for c in all_cases if c['sheet'] in selected
+                   and effective_priority(c, entries) not in {str(p).strip().upper() for p in priorities}]
+        connection.executemany(
+            'UPDATE results SET detail=? WHERE sheet=? AND id=?',
+            [('未选择该优先级（本轮只跑 ' + '/'.join(sorted({str(p).upper() for p in priorities})) + '）',
+              c['sheet'], c['id']) for c in skipped])
+        connection.commit()
     emit('run', {'folder': str(folder), 'total': len(plan)})
     fatal = None
     appium_ready = False
@@ -481,9 +528,22 @@ def _execute(root, source, mapping, selected, context, stop, emit, timeout):
             active_case = case
             item = entries.get(key)
             start = time.monotonic()
-            status, detail = 'NOT_IMPLEMENTED', '此编号尚未关联自动化实现。'
+            status, detail, review = 'NOT_IMPLEMENTED', '此编号尚未关联自动化实现。', ''
             if item:
-                if item.get('unimplemented'):
+                if item.get('alias_of'):
+                    # 结果别名：同一用例的第二轮不重复执行（固件 OTA 每条都要刷机），
+                    # 直接复制主用例的结果。
+                    source = item['alias_of']
+                    row = connection.execute(
+                        'SELECT status, detail, review FROM results WHERE sheet=? AND id=?',
+                        (case['sheet'], source)).fetchone()
+                    if row is None:
+                        status, detail = 'BLOCKED', f'别名用例的主用例 {source} 尚未执行。'
+                    else:
+                        status, detail = row['status'], row['detail']
+                        review = row['review'] or ''
+                    emit('service', f'{case["id"]} 复用 {source} 的结果：{status}')
+                elif item.get('unimplemented'):
                     # 注册表里标记但未实现的占位节点（如无自动化编号的 iOS 项）不应
                     # 送进 pytest 收集，否则 node 不存在会记 ERROR；直接按未实现处理。
                     status, detail = 'NOT_IMPLEMENTED', '该用例尚未实现自动化（占位）。'
@@ -560,6 +620,7 @@ def _execute(root, source, mapping, selected, context, stop, emit, timeout):
                             elif (case_dir / 'result.json').exists():
                                 answer = json.loads((case_dir / 'result.json').read_text(encoding='utf-8'))
                                 status, detail = answer['status'], answer['detail']
+                                review = answer.get('review') or ''
                             else:
                                 status, detail = 'ERROR', '执行子进程未生成结果，请查看 pytest.log。'
                         finally:
@@ -581,7 +642,8 @@ def _execute(root, source, mapping, selected, context, stop, emit, timeout):
                     if status in ('FAIL', 'ERROR'):
                         adb.evidence(context['phone'], case_dir)
             duration = time.monotonic() - start
-            connection.execute('UPDATE results SET status=?,detail=?,duration=? WHERE sheet=? AND id=?', (status, detail, duration, *key))
+            connection.execute('UPDATE results SET status=?,detail=?,duration=?,review=? WHERE sheet=? AND id=?',
+                               (status, detail, duration, review, *key))
             connection.commit()
             emit('case', dict(case, status=status, detail=detail, duration=duration))
             if fatal:

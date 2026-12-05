@@ -35,6 +35,18 @@ class HomeDevicePage:
         self.package = android.context['config']['package']
         self.name = android.context['glasses_name']
 
+    def text_any(self, *candidates, timeout=15):
+        """等待页面出现任一候选文案（中英文都接受），返回命中的元素。"""
+        def find():
+            for e in self.a.driver.find_elements('xpath', '//*[@text]'):
+                try:
+                    if e.is_displayed() and (e.text or '').strip() in candidates:
+                        return e
+                except Exception:
+                    continue
+            return None
+        return self.a.wait(find, '/'.join(candidates), timeout)
+
     def text(self, value, timeout=12):
         xpath = f"//*[@package='{self.package}' and @text={value!r}]"
         return self.a.wait(lambda: next((e for e in self.a.driver.find_elements('xpath', xpath) if e.is_displayed()), None), value, timeout)
@@ -179,7 +191,7 @@ class HomeDevicePage:
             if len(entry) != 1:
                 raise AssertionError('Frame 首页未找到唯一 Setting 入口（frames_settings）。')
             entry[0].click()
-            self.a.wait(lambda: any(e.is_displayed() and e.text == 'Setting'
+            self.a.wait(lambda: any(e.is_displayed() and (e.text or '').strip() in ('Setting', '设置')
                                     for e in self.a.driver.find_elements('id', self.package + ':id/title_tv')),
                         'Frame 设置页', 12)
             self.a.log('click-setting', label)

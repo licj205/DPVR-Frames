@@ -281,7 +281,7 @@ def prepare_target(task_id: int, mandatory: bool, model: str = 'DPVR G1') -> Non
     client.set_force(task_id, mandatory, apply=True)
 
 
-def manual_update(android, firmware):
+def manual_update(android, firmware, acknowledge=True):
     FirmwareUpdatePage(android).dismiss_stale_startup_popup()
     before, target, direction = choose_target(android, firmware)
     ensure_system_bluetooth_pairing(android)
@@ -290,7 +290,8 @@ def manual_update(android, firmware):
         page = FirmwareUpdatePage(android)
         page.open()
         page.start()
-        return page.wait_for_completion(target['version'], before, direction, firmware=firmware)
+        return page.wait_for_completion(target['version'], before, direction, firmware=firmware,
+                                        acknowledge=acknowledge)
     finally:
         clear_target(target['task_id'])
 
@@ -417,19 +418,31 @@ def leave_failed_update(android) -> bool:
     return True
 
 
+def completion_dialog(android):
+    """更新成功弹窗（真机截图确认）：勾选图标 + 'Updated Complete' + 唯一 OK 按钮。
+
+    读实际版本必须进 Device Info 页，而 home() 会顺手点掉这个弹窗；调用方只能在
+    离开更新页之前取快照，否则用例层再也等不到它。
+    """
+    package = android.context['config']['package']
+    message = next((e for e in android.driver.find_elements('id', package + ':id/tv_message')
+                    if e.is_displayed() and (e.text or '').strip()), None)
+    if message is None:
+        return None
+    ok = [e for e in android.driver.find_elements('id', package + ':id/tv_confirm')
+          if e.is_displayed() and (e.text or '').strip() == 'OK']
+    return {'message': message.text.strip(), 'ok': ok}
+
+
 def leave_completed_update(android) -> bool:
     """Acknowledge a completed OTA left visible by an interrupted prior case."""
-    package = android.context['config']['package']
-    messages = [e for e in android.driver.find_elements('id', package + ':id/tv_message')
-                if e.is_displayed() and e.text.strip().lower() == 'updated complete']
-    if not messages:
+    dialog = completion_dialog(android)
+    if not dialog or dialog['message'].lower() != 'updated complete':
         return False
-    buttons = [e for e in android.driver.find_elements('id', package + ':id/tv_confirm')
-               if e.is_displayed() and e.text.strip() == 'OK']
-    if len(buttons) != 1:
+    if len(dialog['ok']) != 1:
         raise AssertionError('固件更新成功弹窗缺少 OK 按钮。')
     android.capture('firmware-completed-recovery')
-    buttons[0].click()
+    dialog['ok'][0].click()
     android.log('firmware-recovery', 'acknowledged Updated Complete')
     return True
 
@@ -560,8 +573,41 @@ class FirmwareUpdatePage:
             labels[0].click()
             self.a.log('firmware-update', 'started from details page')
 
+    def update_page_visible(self):
+        """是否仍停留在固件更新详情页：uof_btn 只在更新页出现。"""
+        return any(e.is_displayed() for e in self.a.driver.find_elements(
+            'id', self.package + ':id/uof_btn'))
+
+    def _settled(self, predicate, timeout):
+        """在 timeout 内轮询页面状态并返回最终真假。
+
+        页面状态用布尔值交给用例断言成 FAIL，不用 WaitTimeout 变成执行 ERROR。
+        """
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            if predicate():
+                return True
+            time.sleep(.3)
+        return bool(predicate())
+
+    def _record_completion_dialog(self, acknowledge):
+        """记下 Updated Complete 弹窗的文案、OK 数，以及点 OK 后的页面跳转。"""
+        dialog = completion_dialog(self.a)
+        record = {'message': dialog['message'] if dialog else '',
+                  'ok': len(dialog['ok']) if dialog else 0,
+                  'acknowledged': False, 'dismissed': None, 'left_update_page': None}
+        if not (acknowledge and dialog and len(dialog['ok']) == 1):
+            return record
+        dialog['ok'][0].click()
+        record['acknowledged'] = True
+        self.a.log('firmware-success', 'confirmed Updated Complete')
+        record['dismissed'] = self._settled(lambda: completion_dialog(self.a) is None, 15)
+        if record['dismissed']:
+            record['left_update_page'] = self._settled(lambda: not self.update_page_visible(), 10)
+        return record
+
     def wait_for_completion(self, expected: str, before: str, direction: str, timeout=1200,
-                            firmware='bluetooth', after_outcome=None):
+                            firmware='bluetooth', after_outcome=None, acknowledge=True):
         """检查下载/传输/更新过程，并以更新后的实际版本作为最终结论。"""
         stages = (("download", ("download",)), ("transfer", ("transfer",)), ("update", ("updating", "installing")))
         deadline = time.monotonic() + timeout
@@ -593,11 +639,10 @@ class FirmwareUpdatePage:
         if outcome == 'timeout':
             self.a.capture('firmware-update-timeout')
         if outcome == 'success':
-            confirmations = [e for e in self.a.driver.find_elements('id', self.package + ':id/tv_confirm')
-                             if e.is_displayed() and e.text.strip() == 'OK']
-            if len(confirmations) == 1:
-                confirmations[0].click()
-                self.a.log('firmware-success', 'confirmed Updated Complete')
+            # 成功弹窗只在更新页存在，随后的版本校验会导航到 Device Info 并把它点掉，
+            # 因此在这里取快照，供用例断言文案、OK 按钮和点 OK 后的页面跳转。
+            self.a.context['ota_dialog'] = self._record_completion_dialog(acknowledge)
+            self.a.log('firmware-dialog', self.a.context['ota_dialog'])
         if after_outcome:
             after_outcome()
         if outcome == 'failed' and direction == 'upgrade':
@@ -606,6 +651,9 @@ class FirmwareUpdatePage:
             actual = firmware_version(self.a, firmware)
         except Exception as exc:
             raise AssertionError(f'固件更新{outcome}，且无法读取更新后的 {firmware} 实际版本：{exc}') from exc
+        # 记录本次升级实际观察到的阶段，供用例做阶段级断言（不改变返回值签名）。
+        self.a.context['ota_stages'] = sorted(observed)
+        self.a.context['ota_outcome'] = outcome
         self.a.log('firmware-result', {'outcome': outcome, 'message': failure_message, 'observed': sorted(observed),
                                        'before': before, 'expected': expected, 'actual': actual})
         if _numbers(actual) != _numbers(expected):

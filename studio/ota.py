@@ -9,7 +9,7 @@ import os
 from pathlib import Path
 import re
 from http.cookiejar import CookieJar
-from urllib.request import HTTPCookieProcessor, Request, build_opener
+from urllib.request import HTTPCookieProcessor, ProxyHandler, Request, build_opener
 
 from .ota_targets import TARGET_CONFIG, target_info, task_from_target
 
@@ -46,7 +46,7 @@ class OtaClient:
         self.list_component = config.get("list_component", "versions.ota-version-list")
         self.email = email or os.environ.get("VISIONRAY_OTA_EMAIL") or config.get("email", "")
         self.password = password or os.environ.get("VISIONRAY_OTA_PASSWORD") or config.get("password", "")
-        self.opener = build_opener(HTTPCookieProcessor(CookieJar()))
+        self.opener = build_opener(ProxyHandler({}), HTTPCookieProcessor(CookieJar()))
         self.csrf = ""
         self.authenticated = False
 

@@ -280,8 +280,9 @@ class BleMediaCommands:
     AUTO_STOP_EXTRA_SECONDS = 10
 
     def start_video(self):
-        """只点一次开始录像；不点停止，由眼镜按设定时长自动结束。"""
+        """只点一次开始录像；不点停止，由眼镜按设定时长自动结束。返回点击时刻。"""
         self._click('start_video')
+        return time.monotonic()
 
     def wait_video_auto(self, duration, extra=None):
         """等待眼镜按设定时长自动停止录制，期间只读保活。

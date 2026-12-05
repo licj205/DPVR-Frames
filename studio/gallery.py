@@ -6,7 +6,7 @@ import tempfile
 import io
 import shutil
 import time
-from .errors import TestBlocked
+from .errors import TestBlocked, WaitTimeout
 
 
 class GalleryPage:
@@ -45,6 +45,34 @@ class GalleryPage:
             return found[0] if found else None
         return self.a.wait(visible, label or resource, timeout)
 
+    # 相册页的稳定标记：顶部 All/Videos/Photos 容器和筛选头在列表滚动后仍在；
+    # gallery_title 会被上一次的滚动位置顶出屏幕，不能单独作为「已进入相册」的判据。
+    GALLERY_MARKERS = ('gallery_tab_container', 'gallery_filter_header', 'gallery_title')
+
+    def gallery_visible(self):
+        return any(self.all(name) for name in self.GALLERY_MARKERS)
+
+    def _wait_gallery(self, timeout):
+        try:
+            self.a.wait(self.gallery_visible, 'Gallery 相册页', timeout)
+            return True
+        except WaitTimeout:
+            return False
+
+    def _enter_by_tab_label(self, timeout):
+        """按底部 tab 的无障碍描述进入相册；Frame 该 tab 的 content-desc 就是 Gallery。
+
+        相册页在各产品底部导航的位置不同（参考框架 tab[1]、Frame tab[2]），
+        按描述点击不依赖顺序，也避免硬编码索引点错到 AI 页。
+        """
+        for label in ('Gallery', '空间', '相册'):
+            nodes = [e for e in self.d.find_elements('xpath', f'//*[@content-desc={label!r}]')
+                     if e.is_displayed()]
+            if len(nodes) == 1:
+                nodes[0].click()
+                return self._wait_gallery(timeout)
+        return False
+
     def open(self):
         self.a.ensure_foreground()
         # 空间用例也需要自行恢复绑定首页，不能依赖上一条媒资或引导用例的结束页。
@@ -60,32 +88,29 @@ class GalleryPage:
             raise TestBlocked('未显示底部导航，请先完成首次引导。')
         if len(tabs) < 2:
             raise TestBlocked('未显示相册入口，请先完成首次引导。')
-        # 相册页在不同产品底部导航的位置不同：参考框架 tab[1]、Frame tab[2]。
-        # 逐个点击并按页面标题确认，避免硬编码索引点错到 AI 页。
-        entered = False
+        entered = self.gallery_visible() or self._enter_by_tab_label(10)
+        # 按描述找不到相册 tab 时退回逐个点击；每点一个必须等页面渲染完再判断。
+        # 原来固定 sleep 0.4 秒就检查标题，相册页稍慢就落到下一个 tab（Settings），
+        # 整批 G05 被误判成「进不去相册」。
         for index in range(len(tabs)):
+            if entered:
+                break
             current = [e for e in self.all('tabIcon') if e.is_enabled()]
             if index >= len(current):
                 break
             current[index].click()
-            import time
-            time.sleep(.4)
+            entered = self._wait_gallery(6)
+        if not entered:
+            raise TestBlocked(f'底部 {len(tabs)} 个 tab 逐个点击后仍未进入 Gallery 相册页。')
+        # 相册标题可能被上次滚动位置顶出屏幕，回到顶部再断言。
+        for _ in range(6):
             if self.all('gallery_title'):
-                entered = True
                 break
-        if not entered:
-            # 相册标题可能被上次滚动位置顶出屏幕，回到顶部再找一次。
-            for _ in range(6):
-                size = self.d.get_window_size()
-                self.d.swipe(size['width'] // 2, int(size['height'] * .30),
-                             size['width'] // 2, int(size['height'] * .82), 300)
-                if self.all('gallery_title'):
-                    entered = True
-                    break
-        if not entered:
-            raise TestBlocked('逐个点击底部导航后仍未进入 Gallery 相册页。')
+            size = self.d.get_window_size()
+            self.d.swipe(size['width'] // 2, int(size['height'] * .30),
+                         size['width'] // 2, int(size['height'] * .82), 300)
         title = self.one('gallery_title', 'Gallery 页面')
-        assert title.text == 'Gallery'
+        assert title.text == 'Gallery', f'相册页标题不符：{title.text!r}'
         return self
 
     def open_home(self):
@@ -748,6 +773,48 @@ class GalleryPage:
         from PIL import Image
         self._watermark_text(Image.open(io.BytesIO(self.d.get_screenshot_as_png())).convert('RGB'),
                              'media-detail', video=video)
+
+    def imported_video_durations(self):
+        """已导入视频的 {rowid: 秒}；时长取 file_metadata.duration（毫秒），读不到退回 video_duration。"""
+        rows = self._media_query(
+            'select rowid, duration, video_duration from file_metadata where file_type = ?',
+            ('video',))
+        result = {}
+        for rowid, duration, video_duration in rows:
+            milliseconds = duration or video_duration
+            result[rowid] = milliseconds / 1000 if milliseconds else None
+        return result
+
+    def assert_new_video_duration(self, before_ids, expected_seconds, tolerance=5, timeout=90):
+        """校验本次录制新增视频的真实时长，只认 file_metadata 的新增行。
+
+        卡片上的 mm:ss 是从整页文本里扫出来的，历史上同长度的视频也会命中；
+        这里用导入前后的 rowid 差集锁定本次文件，时长以数据库毫秒值为准。
+        """
+        deadline = time.monotonic() + timeout
+        known = set(before_ids)
+        while True:
+            durations = self.imported_video_durations()
+            new_rows = {rowid: seconds for rowid, seconds in durations.items() if rowid not in known}
+            readable = {rowid: seconds for rowid, seconds in new_rows.items() if seconds is not None}
+            if len(new_rows) > 1:
+                # 多出来的可能是上一条残留的待导入媒资，无法归属本次录制，按前提不满足记阻塞。
+                raise TestBlocked(
+                    f'本次录制应只新增 1 条视频，实际新增 {len(new_rows)} 条：{sorted(new_rows)}；'
+                    '无法确认哪一条属于本次录制。')
+            if len(readable) == 1:
+                break
+            if time.monotonic() >= deadline:
+                raise AssertionError(
+                    f'等待 {timeout} 秒后仍读不到本次新增视频的时长（新增行 {sorted(new_rows)}，'
+                    f'导入前已有 {len(known)} 条）。')
+            time.sleep(3)
+        rowid, seconds = next(iter(readable.items()))
+        assert abs(seconds - expected_seconds) <= tolerance, (
+            f'本次录像文件时长 {seconds:.2f} 秒，期望 {expected_seconds}±{tolerance} 秒。')
+        self.a.log('video-duration-row', {'rowid': rowid, 'seconds': round(seconds, 2),
+                                          'expected': expected_seconds})
+        return seconds
 
     def assert_latest_video_duration(self, expected_seconds, tolerance=5, timeout=900):
         """等待传输和缩略图刷新，读取视频卡片显示的 mm:ss。"""

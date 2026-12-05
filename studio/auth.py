@@ -171,15 +171,27 @@ class AuthPage:
         time.sleep(.8)
 
     def leave_pending_guide(self):
-        """恢复上轮遗留的使用引导，保证账号流程从可导航页面开始。"""
-        if self.a.find('pair.skip_title'):
-            self.a.click('pair.skip_confirm')
-            self.a.wait(lambda: self.has('tabIcon'), '确认跳过引导后主页面', 15)
-        elif self.a.find('pair.tutorial_begin'):
+        """恢复上轮遗留的使用引导，保证账号流程从可导航页面开始。
+
+        引导入口页刚渲染时点击 Skip 可能丢事件（尤其在上一轮被强制中断、
+        APP 由桌面重新拉起后），所以这里带重试，避免整条用例被前置卡死。
+        """
+        for _ in range(3):
+            if self.a.find('pair.skip_title'):
+                self.a.click('pair.skip_confirm')
+                self.a.wait(lambda: self.has('tabIcon'), '确认跳过引导后主页面', 15)
+                return
+            if not self.a.find('pair.tutorial_begin'):
+                return
             self.a.click('pair.skip')
-            self.a.element('pair.skip_title')
+            try:
+                self.a.element('pair.skip_title', 6)
+            except WaitTimeout:
+                self.a.log('leave-pending-guide-retry', '点击 Skip 后未弹出确认框，重试')
+                continue
             self.a.click('pair.skip_confirm')
             self.a.wait(lambda: self.has('tabIcon'), '跳过引导后主页面', 15)
+            return
 
     def home(self):
         self.a.ensure_foreground()
@@ -256,9 +268,10 @@ class AuthPage:
         if hint in KNOWN_ACCOUNTS:
             self.text('Account').click()
             self.click('tv_logout')
-            # 退出确认框左右按钮的 resource-id 与语义相反，必须同时核对文案。
-            assert self.el('tv_cancel').text == 'Log Out'
-            self.click('tv_cancel')
+            # 退出确认框按 id 点确认：真机 XML 里 tv_confirm 是「Log Out」，
+            # tv_cancel 是「Cancel」。旧实现假设两者 id 与语义相反，点了 Cancel 后
+            # 用文案断言兜底，结果把弹窗留在原地。退出是否成功由登录入口断言证明。
+            self.click('tv_confirm')
         elif hint == 'Not logged in':
             self.text('Account').click()
         else:

@@ -12,7 +12,8 @@ from .battery_monitor import open_window as open_battery_monitor
 from .config import catalog, resolve_device, model_from_name
 from .devices import Adb
 from .workbook import Mapping, inspect, LABELS, export, automation_count
-from .runner import execute, execute_many, registry, case_applies, runnable_modules
+from .runner import (execute, execute_many, priority_filtered, registry, case_applies,
+                     runnable_modules)
 
 PRODUCT_LABELS = {'Frame': 'DPVR Frame'}
 
@@ -66,6 +67,9 @@ class App(tk.Tk):
         self.target_queue = list(self.saved_state.get('target_queue', []))
         self.extra_glasses = list(self.saved_state.get('extra_glasses', []))
         self.sheet_targets = dict(self.saved_state.get('sheet_targets', {}))
+        saved_priorities = self.saved_state.get('priorities')
+        self.priorities = set(saved_priorities) if saved_priorities is not None else {'P0', 'P1', 'P2', 'P3'}
+        self.priority_vars = {}
         self.failure_details = {}
         self.result_rows = 0
         self.devices_by_label = {}
@@ -119,7 +123,7 @@ class App(tk.Tk):
                 'id_col': self.id_col.get(), 'result_col': self.result_col.get(),
                 'app_version': self.app_version.get(), 'selected': sorted(self.selected),
                 'target_queue': self.target_queue, 'sheet_targets': self.sheet_targets,
-                'extra_glasses': self.extra_glasses}
+                'extra_glasses': self.extra_glasses, 'priorities': sorted(self.priorities)}
         self.saved_state = data
         try:
             self.state_file.parent.mkdir(exist_ok=True)
@@ -319,6 +323,21 @@ class App(tk.Tk):
         self.button(bar, '取消全选', lambda: self.select_all(False)).pack(side='left', padx=6)
         self.selection_text = tk.StringVar(value='尚未加载 Excel')
         ttk.Label(bar, textvariable=self.selection_text).pack(side='right')
+        priority_row = ttk.Frame(modules)
+        priority_row.pack(fill='x', pady=(0, 6))
+        ttk.Label(priority_row, text='执行优先级').pack(side='left')
+        for level in ('P0', 'P1', 'P2', 'P3'):
+            var = tk.BooleanVar(value=level in self.priorities)
+            self.priority_vars[level] = var
+            ttk.Checkbutton(priority_row, text=level, variable=var,
+                            command=self.on_priority_change).pack(side='left', padx=(8, 0))
+        self.button(priority_row, '全选', lambda: self.set_priorities(['P0', 'P1', 'P2', 'P3'])).pack(
+            side='left', padx=(12, 0))
+        for level in ('P0', 'P1', 'P2', 'P3'):
+            self.button(priority_row, '仅 ' + level,
+                        lambda value=level: self.set_priorities([value])).pack(side='left', padx=(6, 0))
+        self.priority_text = tk.StringVar()
+        ttk.Label(priority_row, textvariable=self.priority_text).pack(side='right')
         assign = ttk.Frame(modules)
         assign.pack(fill='x', pady=(0, 6))
         self.assign_panel = assign
@@ -358,6 +377,24 @@ class App(tk.Tk):
         self.progress = ttk.Progressbar(body, mode='determinate')
         self.progress.pack(fill='x', pady=(4, 3))
         ttk.Label(body, textvariable=self.status, wraplength=1120).pack(anchor='w')
+
+    def on_priority_change(self, *_):
+        self.priorities = {level for level, var in self.priority_vars.items() if var.get()}
+        self.save_state()
+        self.render_selection()
+
+    def set_priorities(self, levels):
+        self.priorities = set(levels)
+        for level, var in self.priority_vars.items():
+            var.set(level in self.priorities)
+        self.save_state()
+        self.render_selection()
+
+    def selected_priorities(self):
+        """返回 None 表示不限制（四项全选）。"""
+        if self.priorities >= {'P0', 'P1', 'P2', 'P3'}:
+            return None
+        return set(self.priorities)
 
     def toggle_advanced(self):
         if self.advanced.winfo_manager():
@@ -555,7 +592,14 @@ class App(tk.Tk):
             after = hashlib.sha256(Path(path).read_bytes()).hexdigest()
             if before != after:
                 raise ValueError('读取期间 Excel 被修改，请重新读取。')
-            return runnable_modules(modules, registry(self.root_dir, product)), mapping, after
+            entries = registry(self.root_dir, product)
+            modules = runnable_modules(modules, entries)
+            # 把有效优先级挂到用例上，界面里的条数统计与执行时用同一个口径。
+            # 多型号队列在执行阶段按各自型号重新取注册表，这里用主型号做展示口径。
+            for name, module in modules.items():
+                for case in module['cases']:
+                    case['effective_priority'] = entries.get((name, case['id']), {}).get('effective_priority')
+            return modules, mapping, after
         self.background('loaded', read)
 
     def refresh_devices(self):
@@ -825,7 +869,17 @@ class App(tk.Tk):
             index = self.target_index(name) if self.target_queue else None
             target = self.target_queue[index] if index is not None else None
             self.tree.set(row, 'target', self.target_label(target) if target else ('待分配' if name in self.selected and self.target_queue else '—'))
-        self.selection_text.set(f'已选 {len(self.selected)} 个模块 / {sum(len(self.modules[s]["cases"]) for s in self.selected)} 条用例')
+        priorities = self.selected_priorities()
+        if priorities is not None and not priorities:
+            # 一个优先级都没勾时 start() 会拒绝执行，这里不能显示成「全部用例」。
+            total, scope = 0, '未选择优先级'
+        else:
+            total = sum(len(priority_filtered(self.modules[s]['cases'], priorities))
+                        for s in self.selected)
+            scope = '全部优先级' if priorities is None else '/'.join(sorted(priorities))
+        self.selection_text.set(f'已选 {len(self.selected)} 个模块 / {total} 条用例（{scope}）')
+        if hasattr(self, 'priority_text'):
+            self.priority_text.set('当前：' + scope)
 
     def refresh_run_stats(self):
         pending = max(0, self.total - self.completed)
@@ -851,7 +905,14 @@ class App(tk.Tk):
                 raise ValueError('列映射已修改，请先点击“重新读取”。')
             if not self.selected:
                 raise ValueError('请勾选至少一个有用例且校验通过的模块。')
+            if not self.priorities:
+                raise ValueError('请至少勾选一个执行优先级（P0/P1/P2/P3）。')
+            priorities = self.selected_priorities()
             selected = [name for name in self.modules if name in self.selected]
+            runnable_cases = [(sheet, case) for sheet in selected
+                              for case in priority_filtered(self.modules[sheet]['cases'], priorities)]
+            if not runnable_cases:
+                raise ValueError('所选优先级在这些模块里没有用例；请调整优先级或模块选择。')
             sheet_targets = ({sheet: self.target_index(sheet) for sheet in selected}
                              if self.target_queue else None)
             if sheet_targets and any(index is None for index in sheet_targets.values()):
@@ -860,7 +921,8 @@ class App(tk.Tk):
             if not any((item := registry(self.root_dir, contexts[sheet_targets[sheet]]['config']['product']
                                         if sheet_targets else contexts[0]['config']['product']).get((sheet, case['id'])))
                        and case_applies(item, contexts[sheet_targets[sheet]]['config'] if sheet_targets else contexts[0]['config'])
-                       for sheet in selected for case in self.modules[sheet]['cases']):
+                       for sheet in selected
+                       for case in priority_filtered(self.modules[sheet]['cases'], priorities)):
                 raise ValueError('当前所选型号与模块尚无适用的自动化用例；请先补充该型号的用例实现。')
             for context in contexts:
                 context['input_sha256'] = self.loaded_hash
@@ -889,8 +951,9 @@ class App(tk.Tk):
             emit = lambda kind, value: self.events.put((kind, value))
             if self.batch_running:
                 return execute_many(self.root_dir, source, mapping, selected, contexts, self.stop_event, emit,
-                                    sheet_targets=sheet_targets)
-            return execute(self.root_dir, source, mapping, selected, contexts[0], self.stop_event, emit)
+                                    sheet_targets=sheet_targets, priorities=priorities)
+            return execute(self.root_dir, source, mapping, selected, contexts[0], self.stop_event, emit,
+                           priorities=priorities)
         self.background('done', run)
 
     def stop(self):

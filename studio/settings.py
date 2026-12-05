@@ -34,8 +34,10 @@ class SettingsPage:
         self.home.assert_page('DP AI Settings', 'Voice Type')
 
     def capture(self):
+        # Frame 把拍摄/通用设置平铺在同一页，没有单独的 Capture 子页。
         self.home.setting('Capture')
-        self.home.assert_page('Capture Settings', 'Photo Watermark')
+        self.home.text_any('Capture Settings', '拍摄设置')
+        self.home.text_any('Photo Watermark', '照片水印')
 
     def system(self):
         self.home.setting('System Settings')
@@ -43,8 +45,8 @@ class SettingsPage:
             # Frame 的 Setting 页把 Capture/General 两分区平铺在同一页，
             # 标题为 'Setting'（不是 VisionRay 的 'System Settings'），
             # 因此不能用 assert_system_info() 找 'System Settings'。
-            self.home.text('Setting', 15)
-            self.home.text('General Settings', 15)
+            self.home.text_any('Setting', '设置')
+            self.home.text_any('General Settings', '通用设置')
             self.a.capture('system-settings')
         else:
             self.home.assert_system_info()
@@ -212,10 +214,21 @@ class SettingsPage:
             option = self.a.wait(lambda: next((e for e in self._duration_options()
                                                if e.text.strip() == expected), None), expected, 10)
             option.click()
-            self.a.wait(lambda: self._selected_duration() == expected,
-                        resource + ' 选中 ' + expected, 10)
-        # 新版 UI：选完（尤其是点已选中项）弹窗不自动关闭，主动关闭后再返回。
-        self.a.driver.back()
+
+        def applied():
+            """选中生效判定。
+
+            真机两种行为都有：有的版本点完保持弹窗、selected 属性可见；有的版本
+            点完立即关闭弹窗，只能读时长行的 tv_hint。两者任一成立即算设置成功。
+            """
+            if self._selected_duration() == expected:
+                return True
+            return not self._duration_options() and self.current_duration(resource) == expected
+
+        self.a.wait(applied, resource + ' 选中 ' + expected, 10)
+        # 弹窗仍在时（点已选中项不会自动关）主动关闭后再返回。
+        if self._duration_options():
+            self.a.driver.back()
         self.a.wait(lambda: not self._duration_options(), resource + ' 时长弹窗关闭', 10)
 
     def confirm(self, resource, success):

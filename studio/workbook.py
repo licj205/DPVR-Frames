@@ -15,9 +15,25 @@ CELL = re.compile(r'<c\b[^>]*?(?:/>|>.*?</c>)', re.S)
 LABELS = {'PASS': '通过', 'FAIL': '失败', 'ERROR': '执行异常', 'BLOCKED': '阻塞',
           'NOT_IMPLEMENTED': '未实现', 'NOT_APPLICABLE': '不适用', 'SKIPPED': '跳过',
           'NOT_RUN': '未执行', 'INTERRUPTED': '中断', 'RUNNING': '执行中'}
-EXCEL_LABELS = {'PASS': 'Passed', 'FAIL': 'Failed', 'ERROR': 'Block', 'BLOCKED': 'Block',
+EXCEL_LABELS = {'PASS': 'Passed', 'FAIL': 'Failed', 'ERROR': 'Error', 'BLOCKED': 'Block',
                 'NOT_APPLICABLE': 'N/A', 'NOT_IMPLEMENTED': '', 'SKIPPED': 'Skipped',
                 'NOT_RUN': '', 'INTERRUPTED': 'Interrupted', 'RUNNING': ''}
+# detail 里出现这些字样，说明用例结论需要人工再看一眼。
+REVIEW_HINTS = ('待人工复核', '待人工核对')
+
+
+REASON_PREFIX = {'FAIL': 'Failed', 'ERROR': '执行异常', 'BLOCKED': '阻塞'}
+
+
+def review_lines(status, detail, review):
+    """「备注」列要追加的行：结论原因 + 待人工复核说明。"""
+    lines = []
+    prefix = REASON_PREFIX.get(status)
+    if prefix and detail:
+        lines.append(f'{prefix}：{detail}')
+    if review:
+        lines.append(f'待人工复核：{review}')
+    return lines
 
 
 def colnum(value):
@@ -75,10 +91,11 @@ def value(raw, shared):
 
 
 def read_sheet(xml, shared, mapping):
-    rows, warnings, seen = [], [], set()
+    rows, warnings, duplicates, unnumbered, seen = [], [], [], [], set()
     ignored = 0
     header = mapping.header_row or None
     automation_col = None
+    priority_col = None
     idcol = mapping.id_col.upper()
     header_aliases = {'用例编号', '用例ID', '用例 ID', 'Case ID', 'case_id', '测试编号'}
     for match in ROW.finditer(xml):
@@ -99,6 +116,8 @@ def read_sheet(xml, shared, mapping):
         if number == header:
             automation_col = next((col for col, raw in cells.items()
                                    if value(raw, shared)[0] in ('自动化编号', '自动化 ID', '自动化ID')), None)
+            priority_col = next((col for col, raw in cells.items()
+                                 if str(value(raw, shared)[0] or '').strip() in ('优先级', 'Priority')), None)
             continue
         if not header or number < header:
             continue
@@ -109,18 +128,30 @@ def read_sheet(xml, shared, mapping):
         if formula:
             raise ValueError(f'第 {number} 行编号是公式，无法作为稳定编号。')
         if cid is None or not cid.strip():
-            # 有业务标题或步骤却缺编号才提示；图片和空白格式行忽略。
+            # 有业务标题或步骤却缺编号才是真实用例行；图片和空白格式行忽略。
+            # 漏填编号的行用行号生成临时编号，使其仍能进入注册表并回填结果，
+            # 同时单独记录，便于回填表格时补齐正式编号。
             if any(value(cells[c], shared)[0] for c in ('F', 'H') if c in cells):
-                warnings.append(f'第 {number} 行缺少编号')
-            continue
-        if cid in seen:
-            warnings.append(f'重复编号：{cid}（第 {number} 行）')
-        seen.add(cid)
+                cid = f'ROW_{number}'
+                unnumbered.append(f'第 {number} 行未填用例编号')
+            else:
+                continue
+        base_id = cid
+        if base_id in seen:
+            # 用例表里存在复用同一编号但内容不同的行（不同用例或不同测试轮次）。
+            # 以行号为后缀区分，保证 (sheet, id) 仍能唯一定位到一行；Excel 回填按
+            # 行号定位，因此两条行号的结果依然分别写回各自的行。
+            cid = f'{base_id}@{number}'
+            duplicates.append(f'重复编号：{base_id}（第 {number} 行，按行号区分）')
+        seen.add(base_id)
         title = value(cells.get('F', '<c/>'), shared)[0] or ''
         automation_id = value(cells[automation_col], shared)[0] if automation_col in cells else None
-        rows.append({'id': cid, 'row': number, 'title': title,
-                     'automation_id': str(automation_id or '').strip()})
-    return {'cases': rows, 'warnings': warnings, 'header': header, 'ignored_id_only': ignored,
+        priority = value(cells[priority_col], shared)[0] if priority_col in cells else None
+        rows.append({'id': cid, 'base_id': base_id, 'row': number, 'title': title,
+                     'automation_id': str(automation_id or '').strip(),
+                     'priority': str(priority or '').strip().upper()})
+    return {'cases': rows, 'warnings': warnings, 'duplicates': duplicates,
+            'unnumbered': unnumbered, 'header': header, 'ignored_id_only': ignored,
             'reason': '' if header else '未识别到用例表头（汇总页或空表）'}
 
 
@@ -141,6 +172,9 @@ def inspect(path, mapping):
             try:
                 xml = z.read(part).decode('utf-8')
                 module = read_sheet(xml, shared, mapping)
+                # 工作表可能各自使用不同的结果列（如 G14 把 UI 图插在 J 列，
+                # 实际结果顺延到 M 列）。按表头自动识别，避免覆写其他字段。
+                module['result_col'] = mapping.result_col.upper()
                 if module['cases'] and module['header']:
                     header = next((row.group() for row in ROW.finditer(xml)
                                    if int(row[1]) == module['header']), '')
@@ -151,9 +185,13 @@ def inspect(path, mapping):
                             labels[address[1]] = value(cell.group(), shared)[0]
                     actual = next((col for col, label in labels.items()
                                    if label in ('实际结果', '测试结果', '执行结果')), None)
-                    if actual and actual != mapping.result_col.upper():
-                        raise ValueError(f'结果列表头在 {actual} 列，当前配置为 {mapping.result_col.upper()} 列；'
-                                         f'请将结果列改为 {actual}，避免覆盖其他字段。')
+                    if actual:
+                        module['result_col'] = actual.upper()
+                    notes = [col for col, label in labels.items()
+                             if str(label or '').strip() == '备注']
+                    if notes:
+                        # 有的表有多个「备注」列（如 G03 的 7/30备注 + 备注），取最右一列
+                        module['note_col'] = max(notes, key=colnum).upper()
             except ValueError as exc:
                 raise ValueError(f'Sheet「{name}」：{exc}') from exc
             for case in module['cases']:
@@ -161,6 +199,27 @@ def inspect(path, mapping):
             module.update(hidden=state != 'visible', part=part)
             result[name] = module
     return result
+
+
+def put_cell(body, address, text, *, sheet='', reject_formula=True):
+    """按地址写入单元格：已存在则原位替换（保留样式），否则按列序插入。"""
+    old = next((m for m in CELL.finditer(body)
+                if re.search(r'\br="' + address + r'"', m.group())), None)
+    style = ''
+    if old is not None:
+        if reject_formula and '<f' in old.group():
+            raise ValueError(f'{sheet}!{address} 为公式，不能回填。')
+        sm = re.search(r'\bs="\d+"', old.group())
+        style = ' ' + sm.group() if sm else ''
+    cell = (f'<c r="{address}"{style} t="inlineStr"><is><t>{escape(text)}</t></is></c>'
+            if text else f'<c r="{address}"{style}/>')
+    if old is not None:
+        return body[:old.start()] + cell + body[old.end():]
+    target = colnum(re.match(r'([A-Z]+)', address)[1])
+    following = next((m for m in CELL.finditer(body)
+                      if colnum(re.search(r'\br="([A-Z]+)', m.group())[1]) > target), None)
+    at = following.start() if following else body.rfind('</row>')
+    return body[:at] + cell + body[at:]
 
 
 def export(source, destination, mapping, records):
@@ -175,42 +234,56 @@ def export(source, destination, mapping, records):
     temporary = destination.with_suffix('.tmp.xlsx')
     try:
         with ZipFile(source) as src, ZipFile(temporary, 'w') as out:
+            shared = strings(src)
             by_part = {m['part']: (name, m) for name, m in modules.items() if m['cases']}
             for info in src.infolist():
                 data = src.read(info.filename)
                 if info.filename in by_part:
                     name, module = by_part[info.filename]
                     target = {c['row']: c for c in module['cases']}
+                    result_col = module.get('result_col') or mapping.result_col.upper()
                     xml = data.decode('utf-8')
                     def replace_row(match):
                         number = int(match[1])
                         if number not in target:
                             return match.group()
-                        address = f'{mapping.result_col.upper()}{number}'
+                        address = f'{result_col}{number}'
                         case = target[number]
                         if name == 'G5_全量' and (name, case['id']) not in lookup:
                             return match.group()
                         record = lookup.get((name, case['id']), {})
                         status = record.get('status', 'NOT_RUN')
+                        if status == 'NOT_RUN':
+                            # 未执行的行保留模板/上一轮原值，不能清成空单元格。
+                            return match.group()
                         text = EXCEL_LABELS[status]
                         detail = str(record.get('detail') or '')
-                        if ((status == 'PASS' and '后台任务配置是否异常待人工核对' in detail)
-                                or '录制 10 秒视频；' in detail):
+                        review = str(record.get('review') or '')
+                        if not review:
+                            # 旧用例把存疑写在 detail 里，同样收进「备注」列。
+                            review = detail if any(hint in detail for hint in REVIEW_HINTS) else ''
+                        if '录制 10 秒视频；' in detail:
                             text += '\n' + detail
                         body = match.group()
-                        old = next((m for m in CELL.finditer(body) if re.search(r'\br="' + address + r'"', m.group())), None)
-                        style = ''
-                        if old:
-                            if '<f' in old.group():
-                                raise ValueError(f'{name}!{address} 为公式，不能回填。')
-                            sm = re.search(r'\bs="\d+"', old.group())
-                            style = ' ' + sm.group() if sm else ''
-                        cell = f'<c r="{address}"{style} t="inlineStr"><is><t>{escape(text)}</t></is></c>' if text else f'<c r="{address}"{style}/>'
-                        if old:
-                            return body[:old.start()] + cell + body[old.end():]
-                        following = next((m for m in CELL.finditer(body) if colnum(re.search(r'\br="([A-Z]+)', m.group())[1]) > colnum(mapping.result_col)), None)
-                        at = following.start() if following else body.rfind('</row>')
-                        return body[:at] + cell + body[at:]
+                        body = put_cell(body, address, text, sheet=name)
+                        # 失败原因和「待人工复核」说明都追加到「备注」列
+                        note_col = module.get('note_col')
+                        lines = review_lines(status, detail if review != detail else '', review)
+                        if note_col and lines:
+                            note_address = f'{note_col}{number}'
+                            if note_address == address:
+                                return body
+                            old_note = next((m for m in CELL.finditer(body)
+                                             if re.search(r'\br="' + note_address + r'"', m.group())), None)
+                            existing = value(old_note.group(), shared)[0] if old_note else ''
+                            merged = existing or ''
+                            for reason in lines:
+                                if reason in merged:
+                                    continue
+                                merged = f'{merged}\n{reason}' if merged else reason
+                            body = put_cell(body, note_address, merged, sheet=name,
+                                            reject_formula=False)
+                        return body
                     data = ROW.sub(replace_row, xml).encode('utf-8')
                 elif info.filename == 'xl/workbook.xml':
                     xml = data.decode('utf-8')

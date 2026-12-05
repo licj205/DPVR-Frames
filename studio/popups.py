@@ -15,6 +15,27 @@ class PopupGuard:
         self.pairing_accepted = 0
         self.preserve = set()
 
+    def _keep_approximate_location(self, texts, packages):
+        """撤销精确定位后 APP 启动会请求「改为精确位置」，挡住前台。
+
+        以「未授权」为前置的权限用例必须保持模糊定位，不能在这里升级为精确；
+        选择 Keep approximate location 让 APP 继续启动，授权仍由 Permission 页开关触发。
+        """
+        if not any('from approximate to precise' in text for text in texts):
+            return False
+        if not any(package == 'android' or package.endswith('.permissioncontroller')
+                   for package in packages if package):
+            return False
+        buttons = [e for e in self.android.driver.find_elements(
+            'xpath', "//*[@resource-id='com.android.permissioncontroller:id/permission_deny_and_dont_ask_again_button']")
+            if e.is_displayed() and e.is_enabled()]
+        if len(buttons) != 1:
+            raise TestBlocked('已识别「改为精确位置」系统弹窗，但保持模糊定位按钮不唯一或缺失。')
+        self.android.capture('popup-keep-approximate')
+        buttons[0].click()
+        self.android.log('popup', 'keep_approximate_location')
+        return True
+
     def _allow_system_permission(self, texts, packages):
         """允许 Frame 首次功能使用所需的 Android 系统权限，并选择最大授权范围。"""
         labels = ('DPVRFrames', 'DPVR Frames', 'Frames', 'Frame')
@@ -98,6 +119,8 @@ class PopupGuard:
         if self._accept_first_launch(nodes, texts, packages):
             return True
         if self._accept_nova_hotspot(texts, packages):
+            return True
+        if self._keep_approximate_location(texts, packages):
             return True
         if self._allow_system_permission(texts, packages):
             return True

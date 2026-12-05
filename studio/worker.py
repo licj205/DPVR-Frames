@@ -12,7 +12,26 @@ class Recorder:
 
     def pytest_runtest_logreport(self, report):
         self.reports.append({'when': report.when, 'outcome': report.outcome,
-                             'properties': dict(report.user_properties), 'detail': str(report.longrepr) if report.longrepr else ''})
+                             'properties': dict(report.user_properties),
+                             'detail': str(report.longrepr) if report.longrepr else '',
+                             'reason': skip_reason(report)})
+
+
+def skip_reason(report):
+    """skipped 的 longrepr 是 (路径, 行号, 'Skipped: 原因')，取出可读原因写进结果。"""
+    value = getattr(report, 'longrepr', None)
+    if isinstance(value, tuple) and len(value) >= 3:
+        return str(value[2]).removeprefix('Skipped: ').strip()
+    return ''
+
+
+def error_summary(detail, limit=160):
+    """取一行能看懂的错误摘要：优先 pytest 的 E 行，否则第一行。"""
+    lines = [line.strip() for line in str(detail).splitlines() if line.strip()]
+    for line in reversed(lines):
+        if line.startswith('E '):
+            return line[2:].strip()[:limit]
+    return (lines[0] if lines else '')[:limit]
 
 
 def failure_detail(report):
@@ -28,22 +47,41 @@ def failure_detail(report):
     return detail
 
 
+def decide(reports, code):
+    """判定用例状态：call 阶段的失败优先于清理阶段异常。
+
+    teardown 失败不能把已通过的 call 改判 ERROR：清理问题会抹掉真实结论。
+    """
+    call_failed = [r for r in reports if r['when'] == 'call' and r['outcome'] == 'failed']
+    stage_failed = [r for r in reports if r['when'] != 'call' and r['outcome'] == 'failed']
+    call_passed = next((r for r in reports if r['when'] == 'call' and r['outcome'] == 'passed'), None)
+    # 结论存疑标记：用例体内调用 review() 写入，回填时进「备注」列供人工复核。
+    review = next((str(r['properties'].get('studio_review') or '') for r in reports
+                   if r['properties'].get('studio_review')), '')
+    if call_failed:
+        return 'FAIL', '\n'.join(failure_detail(r) for r in call_failed), review
+    if stage_failed:
+        detail = '\n'.join(failure_detail(r) for r in stage_failed)
+        if call_passed is not None:
+            note = '清理阶段异常：' + error_summary(detail)
+            review = f'{review}；{note}' if review else note
+            return 'PASS', call_passed['properties'].get('studio_detail', ''), review
+        return 'ERROR', detail, review
+    skipped = [r for r in reports if r['outcome'] == 'skipped']
+    if skipped:
+        blocked = any(r['properties'].get('studio_status') == 'BLOCKED' for r in reports)
+        return ('BLOCKED' if blocked else 'SKIPPED'), '\n'.join(r.get('reason') or r['detail'] for r in skipped), review
+    if code == 0 and call_passed is not None:
+        return 'PASS', call_passed['properties'].get('studio_detail', ''), review
+    return 'ERROR', f'pytest 未正常完成，用例收集或执行错误：{code}', review
+
+
 def main():
     plugin = Recorder()
     code = pytest.main([sys.argv[1], '-q', '--tb=short', '-p', 'no:cacheprovider'], plugins=[plugin])
-    failed = [r for r in plugin.reports if r['outcome'] == 'failed']
-    if failed:
-        status = 'ERROR' if any(r['when'] != 'call' for r in failed) else 'FAIL'
-        detail = '\n'.join(failure_detail(r) for r in failed)
-    elif any(r['outcome'] == 'skipped' for r in plugin.reports):
-        status, detail = ('BLOCKED' if any(r['properties'].get('studio_status') == 'BLOCKED' for r in plugin.reports) else 'SKIPPED'), '\n'.join(r['detail'] for r in plugin.reports if r['outcome'] == 'skipped')
-    elif code == 0 and any(r['when'] == 'call' and r['outcome'] == 'passed' for r in plugin.reports):
-        status = 'PASS'
-        detail = next((r['properties'].get('studio_detail', '') for r in plugin.reports
-                       if r['when'] == 'call' and r['outcome'] == 'passed'), '')
-    else:
-        status, detail = 'ERROR', f'pytest 未正常完成，用例收集或执行错误：{code}'
-    Path(sys.argv[2]).write_text(json.dumps({'status': status, 'detail': detail}, ensure_ascii=False), encoding='utf-8')
+    status, detail, review = decide(plugin.reports, code)
+    Path(sys.argv[2]).write_text(json.dumps({'status': status, 'detail': detail, 'review': review},
+                                            ensure_ascii=False), encoding='utf-8')
 
 
 if __name__ == '__main__':

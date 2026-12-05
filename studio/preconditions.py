@@ -25,8 +25,17 @@ def _import_budget():
             min(IMPORT_CLEAR_TIMEOUT, int(ceiling * .45)))
 
 
-SELF_MANAGED_BINDING_FILES = {'test_pairing.py', 'test_pairing_cards.py', 'test_guide.py'}
-AUTH_FILES = {'test_auth.py'}
+SELF_MANAGED_BINDING_FILES = {
+    # 冒烟套件
+    'test_pairing.py', 'test_pairing_cards.py', 'test_guide.py',
+    # 全量套件：配对/引导用例自己建立绑定与引导状态，前置只恢复登录
+    'test_full_g01_pair.py', 'test_full_g02_guide.py',
+}
+AUTH_FILES = {
+    'test_auth.py',
+    # 全量套件：强制登录用例自己要控制登录/登出状态
+    'test_full_g00_basic.py',
+}
 
 
 def _node_parts(nodeid):
@@ -73,11 +82,6 @@ def prepare_business(android, *, force=False):
     if not fresh:
         return
     android.log('business-preparation', '恢复登录、目标绑定并跳过新手引导')
-    # 解绑成功后 APP 可能自动展示附近设备卡片。它是正常未绑定状态，
-    # 先关闭模态卡片再恢复账号导航，避免在卡片上等待底部导航超时。
-    if discovery_panel(android) is not None:
-        PairingPage(android).cancel_discovery()
-        android.log('business-preparation', '关闭解绑后附近设备卡片，继续恢复目标绑定')
     if auth.has('tv_login_by_email'):
         auth.login_for_pairing()
     else:
@@ -86,6 +90,16 @@ def prepare_business(android, *, force=False):
     original = pairing.options.copy()
     try:
         pairing.options.update(skip_tutorial=True, require_pairing_prompt=False)
+        # 非配对用例的前置：APP 可能处于未绑定状态（解绑后或首次登录）。
+        # 附近设备卡片上如果有多台设备，bind_discovered() 会左右滑动定位目标卡片后
+        # 再点 Pair；不能直接取消卡片，否则 APP 仍未绑定，connected() 必然失败。
+        if discovery_panel(android) is not None:
+            pairing.bind_discovered()
+            android.log('business-preparation', '附近设备卡片滑动定位目标并完成绑定')
+        elif android.find('pair.add'):
+            pairing.require_model_list = True
+            pairing.run()
+            android.log('business-preparation', '通过型号列表完成目标绑定')
         HomeDevicePage(android).connected()
     finally:
         pairing.options.clear()
