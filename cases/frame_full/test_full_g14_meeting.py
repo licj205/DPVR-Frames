@@ -876,48 +876,69 @@ def mj_055(android, request):
 
 # ---- MJ_060 删除至仅剩一种已选语言 ----
 def mj_060(android, request):
-    """已选语言 chip 带 ×：删到只剩 1 种后仍可保存并生效。
+    """已选语言 chip 带 ×：删到只剩 1 种后仍能保存并生效。
 
-    真机截图确认：已选区是带 × 的 chip 排，列表项对应勾选态。
+    真机 XML 结构：已选区 language_selected_flow 下是若干**纯 TextView**（无 resource-id），
+    × 画在 TextView 内部，因此删除动作要点 chip 右端，而不是 chip 中心。
     """
     def action():
+        def chip_elements():
+            flow = visible(android, 'id', PKG + ':id/language_selected_flow')
+            if flow is None:
+                return []
+            return [e for e in flow.find_elements('xpath', './/*[@text]')
+                    if e.is_displayed() and (e.text or '').strip()]
+
+        def chip_names():
+            return [e.text.strip() for e in chip_elements()]
+
+        def tap_chip_close(chip):
+            rect = chip.rect
+            android.driver.tap([(int(rect['x'] + rect['width'] - 30),
+                                 int(rect['y'] + rect['height'] / 2))])
+
         open_fresh_detail(android)
         open_generate(android)
         el(android, 'settings_language').click()
-        flow = visible(android, 'id', PKG + ':id/language_selected_flow')
-        if flow is None:
-            raise TestBlocked('语言弹窗没有已选语言区。')
-        # 先确保至少选中 2 种，否则「删到只剩一种」无从验证
-        if len(_selected_language_chips(android)) < 2:
+        android.wait(lambda: visible(android, 'id', PKG + ':id/language_dialog_title') is not None,
+                     '转写语言弹窗', 12)
+        android.wait(lambda: visible(android, 'id', PKG + ':id/language_selected_flow') is not None,
+                     '已选语言区', 10)
+        # 先确保至少选中 2 种
+        if len(chip_names()) < 2:
             options = [e for e in android.driver.find_elements('id', PKG + ':id/language_row')
                        if e.is_displayed()]
-            for row in options[:3]:
-                if len(_selected_language_chips(android)) >= 2:
+            for row in options[:4]:
+                if len(chip_names()) >= 2:
                     break
                 row.click()
-                time.sleep(.4)
-        removed = 0
-        for _ in range(8):
-            if len(_selected_language_chips(android)) <= 1:
+                time.sleep(.6)
+        android.capture('chips-before-remove')
+        before = chip_names()
+        if len(before) < 2:
+            el(android, 'language_cancel').click()
+            raise TestBlocked(f'无法让已选语言达到 2 种（当前 {before}），验证不了「删到只剩一种」。')
+        # 点 chip 右端删除，直到只剩 1 种
+        for _ in range(6):
+            chips = chip_elements()
+            if len(chips) <= 1:
                 break
-            chips = [e for e in flow.find_elements('id', PKG + ':id/language_name') if e.is_displayed()]
-            if not chips:
-                break
-            chips[-1].click()
-            removed += 1
-            time.sleep(.5)
-        remaining = _selected_language_chips(android)
-        assert len(remaining) == 1, f'删除后应仅剩 1 种语言，实际 {remaining}。'
+            tap_chip_close(chips[-1])
+            time.sleep(.8)
+        remaining = chip_names()
+        android.capture('chips-after-remove')
+        assert len(remaining) == 1, f'删除后应仅剩 1 种语言，实际 {remaining}（删除前 {before}）。'
         el(android, 'language_save').click()
-        value = android.wait(lambda: el(android, 'settings_language_value').text.strip(),
-                             '保存后转写语言值', 10)
-        android.capture('language-one-left')
+        android.wait(lambda: visible(android, 'id', PKG + ':id/language_dialog_title') is None,
+                     '语言弹窗关闭', 10)
+        value = el(android, 'settings_language_value').text.strip()
+        android.capture('language-after-save')
         request.node.user_properties.append(
-            ('studio_detail', f'删除 {removed} 种后仅剩「{remaining[0]}」，保存后设置页显示 {value}。'))
-        request.node.user_properties.append(('studio_detail', f'删除 {removed} 种后仅剩 1 种已选语言。'))
+            ('studio_detail', f'已选语言 {before} → 删到只剩 {remaining}，保存后面板显示 {value}。'))
+        review(request, '面板那一行固定显示主语言；本条只断言「删到只剩一种仍可保存成功」，'
+                        '保存后的实际转写语言是否按剩余语言生效需人工确认。')
+        el(android, 'settings_cancel').click()
     guard(android, request, action)
-
-
 # ---- MJ_061 自动说话人分离按钮打开/关闭 ----
 def mj_061(android, request):
     def action():
@@ -1416,14 +1437,35 @@ def mj_089(android, request):
     guard(android, request, action)
 # ---- MJ_094 / MJ_095 纪要重新生成 取消/开始 ----
 def mj_094(android, request):
+    """Generate 面板点 Cancel：面板关闭并回到录音详情（Generate 入口仍在）。"""
     def action():
-        raise TestBlocked('依赖已生成纪要（需要 >3 分钟录音并完成转写）。')
+        open_fresh_detail(android)
+        open_generate(android)
+        el(android, 'settings_cancel').click()
+        android.wait(lambda: visible(android, 'id', PKG + ':id/settings_start') is None, 'Generate 面板关闭', 10)
+        generate = visible(android, 'id', PKG + ':id/detail_generate')
+        android.capture('generate-cancelled')
+        assert generate is not None, '点 Cancel 后面板关闭但详情页没有 Generate 入口。'
+        request.node.user_properties.append(
+            ('studio_detail', 'Generate 面板点 Cancel 后面板关闭，回到录音详情且 Generate 入口仍在。'))
     guard(android, request, action)
 
 
 def mj_095(android, request):
+    """Generate 面板点 Start：进入生成流程（上传或生成中提示出现）。"""
     def action():
-        raise TestBlocked('依赖已生成纪要（需要 >3 分钟录音并完成转写）。')
+        open_fresh_detail(android)
+        open_generate(android)
+        el(android, 'settings_start').click()
+        started = android.wait(
+            lambda: (visible(android, 'id', PKG + ':id/generating_upload_content') is not None
+                     or visible(android, 'id', PKG + ':id/transcription_generating_content') is not None
+                     or visible(android, 'id', PKG + ':id/generating_wait_content') is not None),
+            '进入生成流程', 20)
+        android.capture('generate-started')
+        assert started is not None, '点 Start 后没有进入上传/生成中状态。'
+        request.node.user_properties.append(
+            ('studio_detail', 'Generate 面板点 Start 后进入上传/生成中状态。'))
     guard(android, request, action)
 
 
@@ -1705,8 +1747,65 @@ def mj_120(android, request):
 
 
 def mj_121(android, request):
+    """发音人名字改为空：清空控制面板里的名字后保存，名字回退为默认值（speaker N）。
+
+    前提：录音已完成转写且开启了自动说话人分离（有发音人列表）。
+    """
     def action():
-        raise TestBlocked('依赖发音人列表（需说话人分离 + 转写结果）。')
+        open_list(android)
+        total = len(rows(android))
+        if not total:
+            raise TestBlocked('录音列表为空，无法找到带发音人的录音。')
+        index_found = None
+        for index in range(total):
+            open_detail(android, index=index)
+            if not _has_transcript_page(android):
+                continue
+            switch_detail_tab(android, TRANSCRIPT_TAB)
+            if _speaker_markers(detail_body(android)):
+                index_found = index
+                break
+        if index_found is None:
+            raise TestBlocked('现场没有「已转写且带发音人」的录音（需开启自动说话人分离并完成转写）。')
+        before = [t for t in detail_body(android) if t.lower().startswith('speaker')]
+        _open_controls(android)
+        inputs = [e for e in android.driver.find_elements('id', PKG + ':id/controls_speaker_name')
+                  if e.is_displayed()]
+        if not inputs:
+            el(android, 'controls_cancel').click()
+            raise TestBlocked('控制面板里没有发音人名字输入框（controls_speaker_name）。')
+        original = (inputs[0].text or '').strip()
+        android.capture('speaker-name-before')
+        # 业务口径：先点发音人名字进入编辑，再清空
+        rect = inputs[0].rect
+        android.driver.tap([(int(rect['x'] + rect['width'] / 2), int(rect['y'] + rect['height'] / 2))])
+        time.sleep(1)
+        android.capture('speaker-name-tapped')
+        editable = [e for e in android.driver.find_elements('id', PKG + ':id/controls_speaker_name')
+                    if e.is_displayed()]
+        if editable:
+            editable[0].clear()
+        else:
+            inputs[0].clear()
+        time.sleep(.5)
+        el(android, 'controls_save').click()
+        time.sleep(1.5)
+        if visible(android, 'id', PKG + ':id/controls_title') is not None:
+            # 面板没关，说明空名字被拦下了
+            android.capture('speaker-name-rejected')
+            el(android, 'controls_cancel').click()
+            review(request, f'发音人名字清空后点 Save，控制面板未关闭（原名字 {original!r}），'
+                            '说明空名字被校验拦下；需人工确认提示文案。')
+            request.node.user_properties.append(
+                ('studio_detail', f'清空发音人名字后保存被拦截（原名字 {original!r}）。'))
+            return
+        switch_detail_tab(android, TRANSCRIPT_TAB)
+        after = [t for t in detail_body(android) if t.lower().startswith('speaker')]
+        android.capture('speaker-name-after')
+        assert after, f'清空名字保存后转写页没有发音人标记了：{detail_body(android)[:8]}'
+        request.node.user_properties.append(
+            ('studio_detail', f'清空发音人名字（原 {original!r}）保存后，转写页发音人回退为 {after[:2]}。'))
+        review(request, '发音人名字清空后保存，转写页显示默认名称；是否需要拦截空名字由产品确认。')
     guard(android, request, action)
 
 
@@ -1736,7 +1835,7 @@ HANDLERS = {
     'MJ_017': mj_017, 'MJ_018': mj_018, 'MJ_019': mj_019, 'MJ_031': mj_031, 'MJ_032': mj_032,
     'MJ_033': mj_033, 'MJ_035': mj_035, 'MJ_036': mj_036, 'MJ_039': mj_039, 'MJ_042': mj_042,
     'MJ_044': mj_044, 'MJ_046': mj_046, 'MJ_047': mj_047, 'MJ_051': mj_051, 'MJ_053': mj_053,
-    'MJ_054': mj_054, 'MJ_055': mj_055, 'MJ_060': mj_060, 'MJ_061': mj_061, 'MJ_064': mj_120,
+    'MJ_054': mj_054, 'MJ_055': mj_055, 'MJ_060': mj_060, 'MJ_061': mj_061,
     'MJ_066': mj_066, 'MJ_072': mj_072, 'MJ_073': mj_073, 'MJ_074': mj_074, 'MJ_075': mj_075,
     'MJ_077': mj_077, 'MJ_078': mj_078, 'MJ_079': mj_079, 'MJ_080': mj_080, 'MJ_086': mj_086,
     'MJ_087': mj_087, 'MJ_088': mj_088, 'MJ_089': mj_089, 'MJ_094': mj_094, 'MJ_095': mj_095,
@@ -2400,6 +2499,37 @@ def _template_case(android, request, case_id, label):
     guard(android, request, action)
 
 
+def mj_064(android, request):
+    """自动说话人分离开关可打开：点开关后状态变为开。"""
+    def action():
+        open_fresh_detail(android)
+        open_generate(android)
+        def read_state():
+            # 面板刷新快，元素句柄容易失效，读到异常就重取
+            for _ in range(5):
+                try:
+                    return _speaker_switch_state(android)
+                except Exception:
+                    time.sleep(0.4)
+            return None, None
+
+        switch, state = read_state()
+        if switch is None:
+            raise TestBlocked('Generate 面板里没有自动说话人分离开关（settings_speaker_switch）。')
+        if state is True:
+            # 已经是开：先关掉，才能验证「打开」这个动作
+            el(android, 'settings_speaker_switch').click()
+            android.wait(lambda: read_state()[1] is False, '先把开关关闭', 10)
+        time.sleep(0.5)
+        el(android, 'settings_speaker_switch').click()
+        android.wait(lambda: read_state()[1] is True, '开关变为打开', 10)
+        android.capture('speaker-switch-on')
+        request.node.user_properties.append(
+            ('studio_detail', 'Generate 面板里点自动说话人分离开关，状态由关变为开。'))
+        el(android, 'settings_cancel').click()
+    guard(android, request, action)
+
+
 def mj_067(android, request):
     _template_case(android, request, 'MJ_067', 'Meeting')
 
@@ -2536,8 +2666,12 @@ SPEAKER_SECTION_IDS = ('controls_speakers_container', 'controls_speakers_label',
 
 
 def _speaker_markers(body):
-    return [t for t in body
-            if t.startswith('Speaker ') or t.startswith('说话人') or t == 'Enter speaker name']
+    markers = []
+    for item in body:
+        low = item.lower()
+        if low.startswith('speaker ') or item.startswith('说话人') or low == 'enter speaker name':
+            markers.append(item)
+    return markers
 
 
 def _speaker_section_ids(android):
@@ -2792,4 +2926,5 @@ HANDLERS.update({
     'MJ_122': mj_122,
     'MJ_129': mj_129,
     'MJ_133': mj_133,
+    'MJ_064': mj_064,
 })

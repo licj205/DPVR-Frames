@@ -907,26 +907,28 @@
     "id": "PAIR_063",
     "priority": "P0",
     "effective_priority": "P0",
-    "node": "cases/frame_full/test_full_g01_pair.py::test_case[PAIR_063]",
+    "node": "cases/frame_full/test_pending.py::test_pending",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 300,
     "automation_id": "DPVRFrames_1070",
     "execution_order": 61,
-    "unimplemented": false
+    "unimplemented": true,
+    "skip_reason": "按业务方要求跳过：现场没有 G3/G6 设备"
   },
   {
     "sheet": "G01_配对",
     "id": "PAIR_064",
     "priority": "P0",
     "effective_priority": "P0",
-    "node": "cases/frame_full/test_full_g01_pair.py::test_case[PAIR_064]",
+    "node": "cases/frame_full/test_pending.py::test_pending",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 300,
     "automation_id": "DPVRFrames_1071",
     "execution_order": 62,
-    "unimplemented": false
+    "unimplemented": true,
+    "skip_reason": "按业务方要求跳过：现场没有 G3/G6 设备"
   },
   {
     "sheet": "G01_配对",
@@ -4277,13 +4279,14 @@
     "id": "SPACE_018",
     "priority": "P1",
     "effective_priority": "P0",
-    "node": "cases/frame_full/test_full_g05_space.py::test_case[SPACE_018]",
+    "node": "cases/frame_full/test_pending.py::test_pending",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 300,
     "automation_id": "DPVRFrames_1328",
     "execution_order": 23,
-    "unimplemented": false
+    "unimplemented": true,
+    "skip_reason": "按业务方要求改为人工复核：首次下载需要系统相册权限弹窗配合"
   },
   {
     "sheet": "G05_空间",
@@ -9378,14 +9381,13 @@
     "id": "My_047",
     "priority": "P0",
     "effective_priority": "P0",
-    "node": "cases/frame_full/test_pending.py::test_pending",
+    "node": "cases/frame_full/test_full_g10_my.py::test_case[My_047]",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 300,
     "automation_id": "DPVRFrames_1716",
     "execution_order": 48,
-    "unimplemented": true,
-    "skip_reason": "按业务方要求暂不执行：需要多台真机"
+    "unimplemented": false
   },
   {
     "sheet": "G10_我的",
@@ -12407,26 +12409,28 @@
     "id": "MJ_103",
     "priority": "P0",
     "effective_priority": "P0",
-    "node": "cases/frame_full/test_full_g14_meeting.py::test_case[MJ_103]",
+    "node": "cases/frame_full/test_pending.py::test_pending",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 900,
     "automation_id": "DPVRFrames_1940",
     "execution_order": 104,
-    "unimplemented": false
+    "unimplemented": true,
+    "skip_reason": "按业务方要求改为人工执行：导出落盘/系统分享需人工确认"
   },
   {
     "sheet": "G14_会议纪要",
     "id": "MJ_104",
     "priority": "P0",
     "effective_priority": "P0",
-    "node": "cases/frame_full/test_full_g14_meeting.py::test_case[MJ_104]",
+    "node": "cases/frame_full/test_pending.py::test_pending",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 900,
     "automation_id": "DPVRFrames_1941",
     "execution_order": 105,
-    "unimplemented": false
+    "unimplemented": true,
+    "skip_reason": "按业务方要求改为人工执行：导出落盘/系统分享需人工确认"
   },
   {
     "sheet": "G14_会议纪要",

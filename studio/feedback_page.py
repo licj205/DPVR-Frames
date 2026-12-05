@@ -44,6 +44,11 @@ class FeedbackPage:
                          size['width'] // 2, int(size['height'] * .30), 450)
         raise TestBlocked('反馈页未显示 ' + resource)
 
+    def _tap_center(self, element):
+        """按坐标点击：页面刷新后元素句柄会失效，坐标点击更稳。"""
+        rect = element.rect
+        self.d.tap([(int(rect['x'] + rect['width'] / 2), int(rect['y'] + rect['height'] / 2))])
+
     def open(self):
         # The workbench supplies one named device. Reuse or bind only that device.
         from .auth import AuthPage
@@ -52,10 +57,11 @@ class FeedbackPage:
         tabs = self._visible('tabIcon')
         if len(tabs) < 3:
             raise TestBlocked('当前设备首页缺少 My 入口。')
-        tabs[-1].click()
+        self._tap_center(tabs[-1])
+        # My 列表渲染完成后再取 Feedback 行，取到就立刻按坐标点，避免句柄失效
         row = self.a.wait(lambda: next((e for e in self._visible('title')
                                        if e.text == 'Feedback'), None), 'My → Feedback', 12)
-        row.click()
+        self._tap_center(row)
         self.a.wait(lambda: self._one('title_tv').text == 'Feedback', '意见反馈页', 12)
 
     def _pick_device(self, name):
@@ -69,7 +75,7 @@ class FeedbackPage:
             raise TestBlocked('反馈页没有可选的眼镜：' + name) from exc
         if len(options) != 1:
             raise TestBlocked('反馈页无法唯一选择眼镜：' + name)
-        options[0].click()
+        self._tap_center(options[0])
         return self.a.assert_wait(lambda: self._one('tv_device_value').text.strip(), name,
                                   '反馈页已选择眼镜', 10)
 

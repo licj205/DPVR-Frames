@@ -861,11 +861,26 @@ class GalleryPage:
                 r'(\d+\.\d+)\s+\d+\s+\d+\s+D NovaPlayerView: onIsPlayingChanged: isPlaying = (true|false)',
                 output) if float(stamp) >= since]
 
+        def current_seconds():
+            element = self.one('cur_time_tv', '视频已播时间')
+            match = re.match(r'(\d+):(\d{2})', (element.text or '').strip())
+            return int(match.group(1)) * 60 + int(match.group(2)) if match else 0
+
         started = float(Adb().shell(phone, 'date', '+%s'))
+        start_seconds = current_seconds()
         play.click()
-        self.a.wait(lambda: any(state == 'true' for _, state in playing_events(started)),
-                    '视频实际开始播放', 12)
-        time.sleep(2)
+        # 主判据：播放器上报 isPlaying=true（真机确认 17 秒短视频也能正常播放）。
+        # 已播时间标签只在控制栏常驻时刷新，收起后回到 00:00，不能单独作为判据。
+        try:
+            self.a.wait(lambda: any(state == 'true' for _, state in playing_events(started)),
+                        '视频实际开始播放', 20)
+        except WaitTimeout:
+            end_seconds = self.a.wait(
+                lambda: (lambda v: v if v > start_seconds + 1 else None)(current_seconds()),
+                '视频已播时间前进', 8)
+            self.a.log('video-progress-fallback', {'start': start_seconds, 'playing': end_seconds})
+        self.a.capture('video-playing')
+
         # 播放中 UIAutomator 查询可能直到视频结束才返回，因此按屏幕比例点暂停键。
         pause_requested = float(Adb().shell(phone, 'date', '+%s'))
         for attempt in range(3):

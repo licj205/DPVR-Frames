@@ -17,7 +17,7 @@ from studio.feedback_page import FeedbackPage
 from studio.home_device import HomeDevicePage
 from studio.my_page import MyPage
 
-from cases.frame_full._common import guard, param_id, texts, visible
+from cases.frame_full._common import guard, param_id, review, texts, visible
 
 
 def package(android):
@@ -318,8 +318,44 @@ def my_042(android, request):
 
 # ---- My_047 默认设备提交反馈（功能异常） ----
 def my_047(android, request):
+    """默认设备提交反馈（功能异常）：现场只有 G1，提交后把内容与时间写进备注，交人工去后台核对。
+
+    业务口径（2026-12-05 确认）：不再要求 Nova/G1/G3/G6 各一台，只验 G1 的提交链路；
+    后台内容一致性由人工按备注里的描述与时间核对。
+    """
     def action():
-        raise TestBlocked('用例前提要求 Nova/G1/G3/G6 各至少绑定一台，现场仅绑定一台 G1。')
+        from datetime import datetime
+        from uuid import uuid4
+        from studio.feedback_page import FeedbackPage
+        page = FeedbackPage(android)
+        page.open()
+        device = page._one('tv_device_value').text.strip()
+        page._one('tv_type1').click()          # Function Bug
+        # 描述里带时间戳，方便人工在后台按描述精确检索
+        description = 'DPVRFrames My_047 ' + datetime.now().strftime('%Y-%m-%d %H:%M:%S') + ' ' + uuid4().hex[:6]
+        entry = page._one('et_input')
+        entry.clear()
+        entry.send_keys(description)
+        try:
+            if page.d.is_keyboard_shown():
+                page.d.hide_keyboard()
+        except Exception:
+            pass
+        android.log('feedback-description', description)
+        android.capture('feedback-before-submit')
+        page._one('tv_submit').click()
+        submitted_at = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+        ok = android.wait(lambda: next((t for t in texts(android)
+                                        if 'success' in t.lower() or 'submitted' in t.lower()
+                                        or 'thank' in t.lower()), None),
+                          '提交成功提示', 30)
+        android.capture('feedback-submitted')
+        assert ok is not None, '点提交后没有出现成功提示（页面文案里既没有 success/submitted/thank）。'
+        request.node.user_properties.append(
+            ('studio_detail', f'{submitted_at} 以默认设备 {device} 提交「功能异常」反馈，'
+                              f'描述「{description}」，出现提交成功提示 {ok!r}。'))
+        review(request, f'已于 {submitted_at} 用 {device} 提交反馈，描述「{description}」；'
+                        '请到管理后台按该描述与时间核对内容、机型/SN/版本是否一致。')
     guard(android, request, action)
 
 
