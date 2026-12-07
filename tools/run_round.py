@@ -20,6 +20,7 @@ from zipfile import ZipFile
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+from studio.layout import FULL_DIR
 from studio.workbook import CELL, ROW, Mapping, colnum, inspect
 
 STATUS_TO_SHEET = {'PASS': 'Passed', 'FAIL': 'Failed', 'ERROR': 'Block', 'BLOCKED': 'Block'}
@@ -39,7 +40,7 @@ MODULE_MAP = {
 
 
 def master_workbook():
-    files = [p for p in sorted(ROOT.glob('Android_DPVR*.xlsx'))
+    files = [p for p in sorted(FULL_DIR.glob('Android_DPVR*.xlsx'))
              if '_回填前' not in p.name and '_编号修复前' not in p.name and '.tmp' not in p.name]
     return files[0]
 
@@ -94,7 +95,7 @@ class Round:
         (self.dir / 'logs').mkdir(parents=True, exist_ok=True)
         (self.dir / 'evidence').mkdir(parents=True, exist_ok=True)
         self.master = master_workbook()
-        self.workbook = self.dir / f'{self.master.stem}_{label}.xlsx'
+        self.workbook = self.dir / 'result.xlsx'
         shutil.copy2(self.master, self.workbook)
         self.mods = inspect(str(self.workbook), Mapping())
         self.registry = {e['id']: e for e in json.loads(
