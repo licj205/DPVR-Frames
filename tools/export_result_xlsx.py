@@ -132,9 +132,6 @@ def export(run_dir, clear=True):
                 updates.append((f'{result_col}{row}', STATUS_TO_SHEET[status]))
                 if note_col and note:
                     updates.append((f'{note_col}{row}', note))
-                auto = (registry.get(cid) or {}).get('automation_id') or ''
-                if id_col and auto:
-                    updates.append((f'{id_col}{row}', auto))
                 written += 1
             elif status in ('NOT_RUN', 'NOT_IMPLEMENTED', 'NOT_APPLICABLE') and not clear:
                 pass

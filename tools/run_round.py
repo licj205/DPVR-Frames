@@ -172,9 +172,6 @@ class Round:
         updates = [(f'{result_col}{row}', STATUS_TO_SHEET.get(status, status))]
         if note_col and note:
             updates.append((f'{note_col}{row}', note))
-        auto = (self.registry.get(case_id) or {}).get('automation_id') or ''
-        if id_col and auto:
-            updates.append((f'{id_col}{row}', auto))
         for address, text in updates:
             body = upsert_cell(body, address, cell_xml(address, text, ''))
         xml = xml[:rows[row].start()] + body + xml[rows[row].end():]
