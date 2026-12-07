@@ -7768,7 +7768,8 @@
     "timeout_seconds": 2400,
     "automation_id": "DPVRFrames_1595",
     "execution_order": 13,
-    "unimplemented": false
+    "unimplemented": false,
+    "alias_of": "F-OTA_002"
   },
   {
     "sheet": "G09_固件更新",
@@ -8058,7 +8059,7 @@
     "automation_id": "DPVRFrames_1617",
     "execution_order": 35,
     "unimplemented": false,
-    "alias_of": "F-OTA_011"
+    "alias_of": "F-OTA_002"
   },
   {
     "sheet": "G09_固件更新",
@@ -8086,7 +8087,7 @@
     "automation_id": "DPVRFrames_1619",
     "execution_order": 37,
     "unimplemented": false,
-    "alias_of": "F-OTA_011"
+    "alias_of": "F-OTA_002"
   },
   {
     "sheet": "G09_固件更新",
@@ -8243,8 +8244,7 @@
     "timeout_seconds": 2400,
     "automation_id": "DPVRFrames_1631",
     "execution_order": 49,
-    "unimplemented": false,
-    "alias_of": "F-OTA_002"
+    "unimplemented": false
   },
   {
     "sheet": "G09_固件更新",
@@ -8356,7 +8356,7 @@
     "automation_id": "DPVRFrames_1639",
     "execution_order": 57,
     "unimplemented": false,
-    "alias_of": "F-OTA_002"
+    "alias_of": "F-OTA_088"
   },
   {
     "sheet": "G09_固件更新",
@@ -8552,7 +8552,7 @@
     "automation_id": "DPVRFrames_1653",
     "execution_order": 71,
     "unimplemented": false,
-    "alias_of": "F-OTA_002"
+    "alias_of": "F-OTA_088"
   },
   {
     "sheet": "G09_固件更新",
@@ -8664,7 +8664,7 @@
     "automation_id": "DPVRFrames_1661",
     "execution_order": 79,
     "unimplemented": false,
-    "alias_of": "F-OTA_011"
+    "alias_of": "F-OTA_088"
   },
   {
     "sheet": "G09_固件更新",
@@ -8678,7 +8678,7 @@
     "automation_id": "DPVRFrames_1662",
     "execution_order": 80,
     "unimplemented": false,
-    "alias_of": "F-OTA_011"
+    "alias_of": "F-OTA_088"
   },
   {
     "sheet": "G09_固件更新",
@@ -8734,7 +8734,7 @@
     "automation_id": "DPVRFrames_1666",
     "execution_order": 84,
     "unimplemented": false,
-    "alias_of": "F-OTA_002"
+    "alias_of": "F-OTA_088"
   },
   {
     "sheet": "G09_固件更新",

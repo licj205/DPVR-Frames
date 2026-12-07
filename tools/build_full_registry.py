@@ -76,20 +76,27 @@ GLASSES_ADB_BY_SHEET = {'G09_固件更新'}
 ALIAS_SHEETS = {'G09_固件更新'}
 
 # 显式别名：固件 OTA 每条都要刷机，按业务方确认的方案 A，
-# 只真刷两次（蓝牙一次、WiFi 一次），其余同批用例复用结果。
+# 只真刷两次——蓝牙组 F-OTA_002 一次、WIFI 组 F-OTA_088 一次，其余同组用例复用结果。
+# 分组以用例表 C 列（蓝牙固件OTA / WIFI固件OTA）为准，不能跨组复用。
 ALIAS_OVERRIDES = {
-    ('G09_固件更新', 'F-OTA_026'): 'F-OTA_002',  # 传输完成自动进入更新（蓝牙同一次升级）
+    # 蓝牙组
+    ('G09_固件更新', 'F-OTA_011'): 'F-OTA_002',  # 下载完成自动进入传输
+    ('G09_固件更新', 'F-OTA_026'): 'F-OTA_002',  # 传输完成自动进入更新
+    ('G09_固件更新', 'F-OTA_037'): 'F-OTA_002',  # 更新成功弹出完成提示
     ('G09_固件更新', 'F-OTA_040'): 'F-OTA_002',  # 更新成功弹窗 UI
+    ('G09_固件更新', 'F-OTA_041'): 'F-OTA_002',  # 点 OK 回来源页
     ('G09_固件更新', 'F-OTA_052'): 'F-OTA_002',  # 固件更新成功
-    ('G09_固件更新', 'F-OTA_037'): 'F-OTA_011',  # 更新成功完成提示（WiFi 同一次升级）
-    ('G09_固件更新', 'F-OTA_041'): 'F-OTA_011',  # 点 OK 回来源页
-    # 表格里第二轮的重号行（改号后）：同样只复用两次真实刷机的结果
-    ('G09_固件更新', 'F-OTA_096'): 'F-OTA_002',
-    ('G09_固件更新', 'F-OTA_110'): 'F-OTA_002',
-    ('G09_固件更新', 'F-OTA_123'): 'F-OTA_002',
-    ('G09_固件更新', 'F-OTA_118'): 'F-OTA_011',
-    ('G09_固件更新', 'F-OTA_119'): 'F-OTA_011',
+    # WIFI 组
+    ('G09_固件更新', 'F-OTA_096'): 'F-OTA_088',  # 下载完成进入传输
+    ('G09_固件更新', 'F-OTA_110'): 'F-OTA_088',
+    ('G09_固件更新', 'F-OTA_118'): 'F-OTA_088',
+    ('G09_固件更新', 'F-OTA_119'): 'F-OTA_088',
+    ('G09_固件更新', 'F-OTA_123'): 'F-OTA_088',
 }
+
+# 组内主用例：不参与「同标题自动别名」。088 与 002 标题相同（四项条件满足进入下载），
+# 不排除的话会被 002 吞掉，WiFi 一次都不会真刷。
+NO_ALIAS = {('G09_固件更新', 'F-OTA_088')}
 
 # 业务方明确不做/跳过的用例：(sheet, 用例编号) → 原因
 SKIP_NOT_DOING = '按业务方要求跳过：本版不做'
@@ -256,6 +263,8 @@ def build():
             if override:
                 entry['alias_of'] = override
                 entry['unimplemented'] = False
+            elif (sheet, case['id']) in NO_ALIAS:
+                pass  # 组内主用例，保留自己的实现
             elif sheet in ALIAS_SHEETS and case['title'].strip():
                 title = case['title'].strip()
                 if title in first_by_title:

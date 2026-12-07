@@ -16,6 +16,7 @@ runs/
 **/runs/
 work/downloads/
 work/tmp/
+work/_evidence/
 *.log
 *.sqlite3
 *.db

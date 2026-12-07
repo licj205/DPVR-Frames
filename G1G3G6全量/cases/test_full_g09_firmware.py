@@ -7,9 +7,8 @@
 下发测试推送、进入固件更新页、点击 Update Now、等待
 下载 → 传输 → 更新 → 完成 全流程，并用系统设置里的实际版本做最终结论。
 
-全量 P0 的这些条目是同一次升级过程的不同阶段，因此每条用例都完整走一遍
-升级流程，然后断言自己负责的阶段；重复编号行（@49/@57/@71/@79/@80/@84）
-是同一用例的第二轮，直接复用相同实现。
+用例表 C 列按固件类型分两组：蓝牙组只真刷 F-OTA_002、WIFI 组只真刷 F-OTA_088，
+其余同组行在注册表里 alias_of 对应主用例复用结果，不再各自刷机。
 
 前置：OTA 后台可访问（configs/ota_private.json）、目标眼镜已连接、
 配置里对应型号/固件方向有有效 task_id 与 version。
@@ -70,7 +69,7 @@ def _stage_case(android, firmware, label):
     """一次升级里验证 传输 → 更新 → Updated Complete，并记录下载阶段。
 
     固件包已在手机/眼镜侧缓存时，download 阶段会在两次两秒轮询之间被跳过：
-    DPVRFrames_1586/1595（F-OTA_002/011）的 observed 只有 transfer/update。
+    DPVRFrames_1586/1631（F-OTA_002/088）的 observed 只有 transfer/update。
     这是既有实现已知的行为，不能据此判失败，只记录「跳过」。
     降级方向若 APP 先弹 Update Failed 但版本已达标，本次没有 Updated Complete 弹窗，
     也不能在用例层硬等它；成功弹窗只在本次结果确为 success 时断言。
@@ -105,8 +104,14 @@ def f_ota_002(android, request):
     guard(android, request, action)
 
 
-# ---- F-OTA_011 下载完成自动进入传输 ----
-def f_ota_011(android, request):
+# ---- F-OTA_088 WIFI 固件主用例：本组只真刷这一次 ----
+def f_ota_088(android, request):
+    """WiFi 固件一次升级：下载 → 传输 → 更新 → 版本校验。
+
+    用例表 C 列把 088/096/110/118/119/123 归为 WIFI固件OTA：这里只真刷 088，
+    其余 WIFI 行在注册表里 alias_of 088 复用结果；蓝牙组只真刷 002。
+    眼镜热点连接弹窗目前只在 F-OTA_124 里处理，本主用例不点击。
+    """
     def action():
         before, after, expected, stages = _stage_case(android, 'wifi', 'wifi-ota')
         skipped = android.context.get('ota_skipped_stages') or []
@@ -118,87 +123,22 @@ def f_ota_011(android, request):
     guard(android, request, action)
 
 
-# ---- F-OTA_026 传输完成自动进入更新 ----
-def f_ota_026(android, request):
-    def action():
-        before, after, expected, detail = _assert_updated(android, 'bluetooth', 'update')
-        request.node.user_properties.append(
-            ('studio_detail', f'传输完成后自动进入更新阶段并完成：{before} → {after}（目标 {expected}）。'))
-    guard(android, request, action)
-
-
-# ---- F-OTA_037 更新成功弹出完成提示 ----
-def f_ota_037(android, request):
-    def action():
-        before, after, expected, detail = _run(android, 'wifi')
-        dialog = _ota_dialog(android, detail)
-        assert dialog['message'].lower() == 'updated complete', (
-            f'完成弹窗文案不符：{dialog["message"]!r}，期望 Updated Complete。')
-        assert dialog['dismissed'], '点击 OK 后 Updated Complete 弹窗未关闭。'
-        assert after == expected, f'版本未达目标：期望 {expected}，实际 {after}。'
-        android.capture('updated-complete')
-        request.node.user_properties.append(
-            ('studio_detail', f'更新完成后弹出「{dialog["message"]}」弹窗并点 OK 关闭：'
-                              f'{before} → {after}（目标 {expected}）。'))
-    guard(android, request, action)
-
-
-# ---- F-OTA_040 更新成功弹窗 UI 正确 ----
-def f_ota_040(android, request):
-    def action():
-        before, after, expected, detail = _run(android, 'bluetooth')
-        dialog = _ota_dialog(android, detail)
-        assert dialog['message'].lower() == 'updated complete', (
-            f'完成弹窗文案不符：{dialog["message"]!r}。')
-        assert dialog['ok'] == 1, f'完成弹窗 OK 按钮应唯一，实际 {dialog["ok"]} 个。'
-        assert after == expected, f'版本未达目标：期望 {expected}，实际 {after}。'
-        android.capture('updated-complete-ui')
-        request.node.user_properties.append(
-            ('studio_detail',
-             f'更新成功弹窗内容正确：文案「{dialog["message"]}」+ 唯一 OK 按钮；升级结果 {before} → {after}。'))
-    guard(android, request, action)
-
-
-# ---- F-OTA_041 点击 OK 跳转回来源界面 ----
-def f_ota_041(android, request):
-    def action():
-        before, after, expected, detail = _run(android, 'wifi')
-        dialog = _ota_dialog(android, detail)
-        assert dialog['ok'], '完成弹窗缺少 OK 按钮，无法验证点击后的跳转。'
-        assert dialog['acknowledged'], '完成弹窗的 OK 未被点击，无法验证点击后的跳转。'
-        assert dialog['dismissed'], '点击 OK 后 Updated Complete 弹窗未关闭。'
-        # 升级完成后点击 OK 应退出固件更新页：跳转只能在流程内观察，
-        # 读版本已导航到 Device Info，用例层再看 uof_btn 恒为假。
-        assert dialog['left_update_page'], '点击 OK 后仍停留在固件更新详情页。'
-        request.node.user_properties.append(
-            ('studio_detail', f'点击 OK 后退出固件更新页并回到系统设置/首页，升级结果 {before} → {after}。'))
-    guard(android, request, action)
-
-
-# ---- F-OTA_052 固件更新成功 ----
-def f_ota_052(android, request):
-    def action():
-        before, after, expected, detail = _assert_updated(android, 'bluetooth', 'success')
-        request.node.user_properties.append(
-            ('studio_detail', f'固件更新成功，系统设置版本由 {before} 变为 {after}（目标 {expected}）。'))
-    guard(android, request, action)
-
-
 HANDLERS = {
+    # 蓝牙组（表 C 列“蓝牙固件OTA”）：只真刷 F-OTA_002，其余行 alias_of 002。
     'F-OTA_002': f_ota_002,
-    'F-OTA_011': f_ota_011,
-    'F-OTA_026': f_ota_026,
-    'F-OTA_037': f_ota_037,
-    'F-OTA_040': f_ota_040,
-    'F-OTA_041': f_ota_041,
-    'F-OTA_052': f_ota_052,
-    # 同一用例的第二轮（表格里编号重复、按行号区分）
-    'F-OTA_088': f_ota_002,
-    'F-OTA_096': f_ota_011,
-    'F-OTA_110': f_ota_026,
-    'F-OTA_118': f_ota_037,
-    'F-OTA_119': f_ota_041,
-    'F-OTA_123': f_ota_052,
+    'F-OTA_011': f_ota_002,
+    'F-OTA_026': f_ota_002,
+    'F-OTA_037': f_ota_002,
+    'F-OTA_040': f_ota_002,
+    'F-OTA_041': f_ota_002,
+    'F-OTA_052': f_ota_002,
+    # WIFI 组（表 C 列“WIFI固件OTA”）：只真刷 F-OTA_088，其余行 alias_of 088。
+    'F-OTA_088': f_ota_088,
+    'F-OTA_096': f_ota_088,
+    'F-OTA_110': f_ota_088,
+    'F-OTA_118': f_ota_088,
+    'F-OTA_119': f_ota_088,
+    'F-OTA_123': f_ota_088,
 }
 
 
