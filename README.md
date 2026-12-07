@@ -8,8 +8,9 @@ DPVR Frame（G1 / G3 / G6）手机 App 的自动化测试仓：**pytest + Appium
 
 | | 冒烟套件 | 全量套件 |
 |---|---|---|
-| 用例目录 | `cases/frame/` | `cases/frame_full/` |
-| 注册表 | `cases/registry.json` | `cases/frame_full/registry.json` |
+| 用例目录 | `G1G3G6冒烟/cases/` | `G1G3G6全量/cases/` |
+| 用例表 | `G1G3G6冒烟/DPVRFrame_冒烟测试用例.xlsx` | `G1G3G6全量/Android_DPVR Frame-G系列集成_基本功能-202601123.xlsx` |
+| 注册表 | `G1G3G6冒烟/cases/registry.json` | `G1G3G6全量/cases/registry.json` |
 | 工作簿编号段 | `DPVRFrames_0001` ~ `0099` | `DPVRFrames_1001` 起 |
 | 覆盖范围 | 首页 / 配对 / 引导 / 导入 / 相册 等主流程 | G00 ~ G14 全模块的 P0 用例 |
 | 注册表来源 | 手工维护 | `tools/build_full_registry.py` 由工作簿生成（不要手改） |
@@ -17,7 +18,7 @@ DPVR Frame（G1 / G3 / G6）手机 App 的自动化测试仓：**pytest + Appium
 全量套件按模块拆文件，一一对应工作簿的 sheet：
 
 ```
-cases/frame_full/
+G1G3G6全量/cases/
   test_full_g00_basic.py      G00 基础
   test_full_g01_pair.py       G01 配对
   test_full_g02_guide.py      G02 使用引导
@@ -33,15 +34,40 @@ cases/frame_full/
   _common.py                  guard / review / texts 等公共断言
 ```
 
-## 目录说明
+## 仓库分层
+
+一个产品线一个文件夹，里面放这条线的**一切**：用例表、代码、注册表、历史备份和文档。打开 `G1G3G6冒烟/` 就是冒烟的全部交付物，不用再翻别处。
 
 ```
-studio/    页面对象与基础设施（android 会话、蓝牙指令、相册、工作簿、runner …）
-manager/   工作台
-configs/   运行配置（私有账号配置 *_private.json 不入库）
-tools/     工具脚本（全量注册表生成等）
-work/      本地运行产物（证据、队列、日志，不入库）
+G1G3G6全量/   用例表、历史备份、P0/P1 问题清单、进度文档
+  └ cases/    全量用例代码 + registry.json
+G1G3G6冒烟/   用例表
+  └ cases/    冒烟用例代码 + registry.json
+压测/         压测脚本（Reboot App 回连）
+G4全量/       同一套结构，待补充
+G4冒烟/       同一套结构，待补充
 ```
+
+共享引擎只留一份，不随产品线复制，否则元素定位和报告逻辑会各改一遍：
+
+```
+cases/registry.json  产品 → 各产品线注册表的清单
+cases/common/        公共前置用例
+conftest.py          两套用例共用的 fixture（context / adb / android）
+pytest.ini           固定 rootdir，保证根 conftest 对两套用例生效
+studio/              页面对象与基础设施（android 会话、蓝牙指令、相册、工作簿、runner …）
+tools/               工具脚本（全量注册表生成、每轮独立产物）
+configs/             运行配置（私有账号配置 *_private.json 不入库）
+runs/                每轮执行产物（按轮次，不按产品线拆；不入库）
+work/                本地运行产物（证据、队列、日志，不入库）
+vendor/              离线依赖（不入库，按 requirements 安装）
+_归档/               历史调试残留（UI 转储、临时脚本），不再使用
+拍照录像+媒资导入/    媒资批次导入工具（自带 venv，不入库）
+```
+
+一次跑批可以同时勾选冒烟和全量的 sheet，所以 `runs/` 按轮次归档，不按产品线拆。
+
+用例表路径只在 `studio/layout.py` 里定义一次：全量表 `G1G3G6全量/Android_DPVR Frame-G系列集成_基本功能-202601123.xlsx`，冒烟表 `G1G3G6冒烟/DPVRFrame_冒烟测试用例.xlsx`。换表或挪目录改这一个文件。
 
 ## 环境准备
 
@@ -71,16 +97,16 @@ GLASSES_CASE_TIMEOUT=300
 
 ```powershell
 # 冒烟套件
-.venv\Scripts\python.exe -m pytest cases/frame -q
+.venv\Scripts\python.exe -m pytest G1G3G6冒烟/cases -q
 
 # 全量套件（整个）
-.venv\Scripts\python.exe -m pytest cases/frame_full -q
+.venv\Scripts\python.exe -m pytest G1G3G6全量/cases -q
 
 # 全量套件：只跑某个模块
-.venv\Scripts\python.exe -m pytest cases/frame_full/test_full_g14_meeting.py -q
+.venv\Scripts\python.exe -m pytest G1G3G6全量/cases/test_full_g14_meeting.py -q
 
 # 单条用例（按工作簿编号）
-.venv\Scripts\python.exe -m pytest "cases/frame_full/test_full_g14_meeting.py::test_case[MJ_101]" -q -rs
+.venv\Scripts\python.exe -m pytest "G1G3G6全量/cases/test_full_g14_meeting.py::test_case[MJ_101]" -q -rs
 ```
 
 ## 结果语义
@@ -99,6 +125,15 @@ GLASSES_CASE_TIMEOUT=300
 - 每条用例的证据（截图 + XML + steps.jsonl）落在 `work/_evidence/<batch>/<case>/`；
 - 批量执行结果写在 `work/<batch>/status.json`；
 - 工作簿「自动化编号」列只对**已执行过**的用例回填（PASS / FAIL / BLOCKED 都填），未执行保持空白。
+
+## 升级到新目录结构（一次性）
+
+老版本把用例放在 `cases/frame/`、`cases/frame_full/`，现在按产品线分目录。拉取这次改动后，本地要做两件事：
+
+1. 把根目录的用例表移进对应产品线：`DPVRFrame_冒烟测试用例.xlsx` → `G1G3G6冒烟/`，`Android_DPVR Frame-G系列集成_基本功能-202601123.xlsx` → `G1G3G6全量/`；
+2. 打开工作台重新选一次用例表。表路径存在本机 `configs/workbench_state.json` 里，不随代码同步。
+
+用例表、历史跑批结果和证据都不在 Git 里，这些文件需要自己搬；代码和注册表拉下来即是新结构，不需要手工改。
 
 ## 已知边界
 

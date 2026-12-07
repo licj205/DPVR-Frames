@@ -22,7 +22,7 @@ from studio.errors import TestBlocked, WaitTimeout
 from studio.gallery import GalleryPage
 from studio.home_device import HomeDevicePage
 
-from cases.frame_full._common import guard, param_id, texts, visible, visible_all, review
+from _common import guard, param_id, texts, visible, visible_all, review
 
 
 def package(android):
@@ -907,7 +907,7 @@ def _zoom_case(android, request, mode, case_id):
         android.capture(f'{case_id}-zoomed-out')
         android.log('pinch', {'how': how, 'before': before, 'after': after, 'restored': restored})
         if after == before and restored == before:
-            from cases.frame_full._common import bug
+            from _common import bug
             bug(android, case_id, '双指缩放后图片尺寸变化', '缩放前后宽度均为 ' + str(before),
                 '缩放手势=' + str(how))
         request.node.user_properties.append(

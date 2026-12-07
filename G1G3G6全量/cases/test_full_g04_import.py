@@ -14,7 +14,7 @@ from studio.errors import TestBlocked, WaitTimeout
 from studio.gallery import GalleryPage
 from studio.home_device import HomeDevicePage
 
-from cases.frame_full._common import guard, param_id, texts, visible
+from _common import guard, param_id, texts, visible
 
 
 def package(android):

@@ -2,7 +2,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "PAIR_004",
-    "node": "cases/frame/test_pairing.py::test_nearby_swipe_pair",
+    "node": "G1G3G6冒烟/cases/test_pairing.py::test_nearby_swipe_pair",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 120,
@@ -12,7 +12,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "PAIR_005",
-    "node": "cases/frame/test_pairing.py::test_nearby_card_cancel",
+    "node": "G1G3G6冒烟/cases/test_pairing.py::test_nearby_card_cancel",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 120,
@@ -22,7 +22,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "PAIR_001",
-    "node": "cases/frame/test_pairing.py::test_bind_g1",
+    "node": "G1G3G6冒烟/cases/test_pairing.py::test_bind_g1",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 180,
@@ -32,7 +32,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "PAIR_002",
-    "node": "cases/frame/test_pairing.py::test_bind_g3",
+    "node": "G1G3G6冒烟/cases/test_pairing.py::test_bind_g3",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 180,
@@ -42,7 +42,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "PAIR_003",
-    "node": "cases/frame/test_pairing.py::test_bind_g6",
+    "node": "G1G3G6冒烟/cases/test_pairing.py::test_bind_g6",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 180,
@@ -52,7 +52,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "UG_001",
-    "node": "cases/frame/test_guide.py::test_begin",
+    "node": "G1G3G6冒烟/cases/test_guide.py::test_begin",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 180,
@@ -62,7 +62,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "UG_002",
-    "node": "cases/frame/test_guide.py::test_skip_after_rebind",
+    "node": "G1G3G6冒烟/cases/test_guide.py::test_skip_after_rebind",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 180,
@@ -72,7 +72,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "UG_003",
-    "node": "cases/frame/test_guide.py::test_done",
+    "node": "G1G3G6冒烟/cases/test_guide.py::test_done",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 180,
@@ -82,7 +82,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "H-DM_001",
-    "node": "cases/frame/test_home_device.py::test_bottom_navigation",
+    "node": "G1G3G6冒烟/cases/test_home_device.py::test_bottom_navigation",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 180,
@@ -92,7 +92,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "H-DM_002",
-    "node": "cases/frame/test_smoke.py::test_case[DPVRFrames_0008]",
+    "node": "G1G3G6冒烟/cases/test_smoke.py::test_case[DPVRFrames_0008]",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 180,
@@ -102,7 +102,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "H-DM_003",
-    "node": "cases/frame/test_smoke.py::test_case[DPVRFrames_0009]",
+    "node": "G1G3G6冒烟/cases/test_smoke.py::test_case[DPVRFrames_0009]",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 180,
@@ -112,7 +112,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "H-DM_004",
-    "node": "cases/frame/test_smoke.py::test_case[DPVRFrames_0010]",
+    "node": "G1G3G6冒烟/cases/test_smoke.py::test_case[DPVRFrames_0010]",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 180,
@@ -122,7 +122,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "H-DM_005",
-    "node": "cases/frame/test_smoke.py::test_case[DPVRFrames_0011]",
+    "node": "G1G3G6冒烟/cases/test_smoke.py::test_case[DPVRFrames_0011]",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 180,
@@ -132,7 +132,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "H-DM_006",
-    "node": "cases/frame/test_home_device.py::test_restart_reconnect",
+    "node": "G1G3G6冒烟/cases/test_home_device.py::test_restart_reconnect",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 180,
@@ -142,7 +142,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "H-DM_007",
-    "node": "cases/frame/test_smoke.py::test_case[DPVRFrames_0013]",
+    "node": "G1G3G6冒烟/cases/test_smoke.py::test_case[DPVRFrames_0013]",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 180,
@@ -152,7 +152,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "H-DM_008",
-    "node": "cases/frame/test_smoke.py::test_case[DPVRFrames_0014]",
+    "node": "G1G3G6冒烟/cases/test_smoke.py::test_case[DPVRFrames_0014]",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 180,
@@ -162,7 +162,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "H-DM_009",
-    "node": "cases/frame/test_smoke.py::test_case[DPVRFrames_0015]",
+    "node": "G1G3G6冒烟/cases/test_smoke.py::test_case[DPVRFrames_0015]",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 180,
@@ -172,7 +172,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "H-DM_010",
-    "node": "cases/frame/test_home_device.py::test_bluetooth_reconnect",
+    "node": "G1G3G6冒烟/cases/test_home_device.py::test_bluetooth_reconnect",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 180,
@@ -182,7 +182,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "H-DM_011",
-    "node": "cases/frame/test_smoke.py::test_case[DPVRFrames_0017]",
+    "node": "G1G3G6冒烟/cases/test_smoke.py::test_case[DPVRFrames_0017]",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 180,
@@ -192,7 +192,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "H-DM_012",
-    "node": "cases/frame/test_home_device.py::test_visual_search",
+    "node": "G1G3G6冒烟/cases/test_home_device.py::test_visual_search",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 180,
@@ -202,7 +202,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "H-DM_013",
-    "node": "cases/frame/test_home_device.py::test_translation",
+    "node": "G1G3G6冒烟/cases/test_home_device.py::test_translation",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 180,
@@ -212,7 +212,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "H-DM_014",
-    "node": "cases/frame/test_home_device.py::test_recorder",
+    "node": "G1G3G6冒烟/cases/test_home_device.py::test_recorder",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 180,
@@ -222,7 +222,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "H-DM_015",
-    "node": "cases/frame/test_smoke.py::test_case[DPVRFrames_0021]",
+    "node": "G1G3G6冒烟/cases/test_smoke.py::test_case[DPVRFrames_0021]",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 180,
@@ -232,7 +232,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "H-DM_016",
-    "node": "cases/frame/test_smoke.py::test_case[DPVRFrames_0022]",
+    "node": "G1G3G6冒烟/cases/test_smoke.py::test_case[DPVRFrames_0022]",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 180,
@@ -242,7 +242,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "H-DM_017",
-    "node": "cases/frame/test_smoke.py::test_case[DPVRFrames_0023]",
+    "node": "G1G3G6冒烟/cases/test_smoke.py::test_case[DPVRFrames_0023]",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 180,
@@ -252,7 +252,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "H-DM_018",
-    "node": "cases/frame/test_smoke.py::test_case[DPVRFrames_0024]",
+    "node": "G1G3G6冒烟/cases/test_smoke.py::test_case[DPVRFrames_0024]",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 180,
@@ -262,7 +262,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "H-DM_019",
-    "node": "cases/frame/test_smoke.py::test_case[DPVRFrames_0025]",
+    "node": "G1G3G6冒烟/cases/test_smoke.py::test_case[DPVRFrames_0025]",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 180,
@@ -272,7 +272,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "H-DM_021",
-    "node": "cases/frame/test_home_device.py::test_dp_ai_settings",
+    "node": "G1G3G6冒烟/cases/test_home_device.py::test_dp_ai_settings",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 180,
@@ -282,7 +282,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "H-DM_023",
-    "node": "cases/frame/test_home_device.py::test_system_settings",
+    "node": "G1G3G6冒烟/cases/test_home_device.py::test_system_settings",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 180,
@@ -292,7 +292,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "H-DM_024",
-    "node": "cases/frame/test_home_device.py::test_device_system_settings",
+    "node": "G1G3G6冒烟/cases/test_home_device.py::test_device_system_settings",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 180,
@@ -302,7 +302,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "H-DM_025",
-    "node": "cases/frame/test_smoke.py::test_case[DPVRFrames_0031]",
+    "node": "G1G3G6冒烟/cases/test_smoke.py::test_case[DPVRFrames_0031]",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 180,
@@ -312,7 +312,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "H-DM_027",
-    "node": "cases/frame/test_home_device.py::test_g1_device_settings",
+    "node": "G1G3G6冒烟/cases/test_home_device.py::test_g1_device_settings",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 180,
@@ -322,7 +322,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "H-DM_028",
-    "node": "cases/frame/test_home_device.py::test_g3_device_settings",
+    "node": "G1G3G6冒烟/cases/test_home_device.py::test_g3_device_settings",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 180,
@@ -332,7 +332,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "H-DM_029",
-    "node": "cases/frame/test_home_device.py::test_g6_device_settings",
+    "node": "G1G3G6冒烟/cases/test_home_device.py::test_g6_device_settings",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 180,
@@ -342,7 +342,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "H-DM_030",
-    "node": "cases/frame/test_smoke.py::test_case[DPVRFrames_0036]",
+    "node": "G1G3G6冒烟/cases/test_smoke.py::test_case[DPVRFrames_0036]",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 180,
@@ -352,7 +352,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "H-DM_031",
-    "node": "cases/frame/test_smoke.py::test_case[DPVRFrames_0037]",
+    "node": "G1G3G6冒烟/cases/test_smoke.py::test_case[DPVRFrames_0037]",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 180,
@@ -362,7 +362,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "H-DM_033",
-    "node": "cases/frame/test_pairing.py::test_g1_pair_flow",
+    "node": "G1G3G6冒烟/cases/test_pairing.py::test_g1_pair_flow",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 180,
@@ -372,7 +372,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "H-DM_034",
-    "node": "cases/frame/test_pairing.py::test_g3_pair_flow",
+    "node": "G1G3G6冒烟/cases/test_pairing.py::test_g3_pair_flow",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 180,
@@ -382,7 +382,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "H-DM_035",
-    "node": "cases/frame/test_pairing.py::test_g6_pair_flow",
+    "node": "G1G3G6冒烟/cases/test_pairing.py::test_g6_pair_flow",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 180,
@@ -392,7 +392,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "IMP_001",
-    "node": "cases/frame/test_gallery.py::test_import_card_on_home_and_gallery",
+    "node": "G1G3G6冒烟/cases/test_gallery.py::test_import_card_on_home_and_gallery",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 300,
@@ -402,7 +402,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "IMP_002",
-    "node": "cases/frame/test_gallery.py::test_each_media_updates_import_count",
+    "node": "G1G3G6冒烟/cases/test_gallery.py::test_each_media_updates_import_count",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 300,
@@ -412,7 +412,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "IMP_003",
-    "node": "cases/frame/test_gallery.py::test_import_from_home",
+    "node": "G1G3G6冒烟/cases/test_gallery.py::test_import_from_home",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 900,
@@ -422,7 +422,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "IMP_004",
-    "node": "cases/frame/test_gallery.py::test_import_from_gallery",
+    "node": "G1G3G6冒烟/cases/test_gallery.py::test_import_from_gallery",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 900,
@@ -432,7 +432,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "Space_001",
-    "node": "cases/frame/test_gallery.py::test_delete_image_and_video_from_app_and_phone",
+    "node": "G1G3G6冒烟/cases/test_gallery.py::test_delete_image_and_video_from_app_and_phone",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 1200,
@@ -442,7 +442,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "Space_002",
-    "node": "cases/frame/test_gallery_download.py::test_g7_mixed_download",
+    "node": "G1G3G6冒烟/cases/test_gallery_download.py::test_g7_mixed_download",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 1800,
@@ -452,7 +452,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "Space_003",
-    "node": "cases/frame/test_gallery.py::test_delete_image_from_app",
+    "node": "G1G3G6冒烟/cases/test_gallery.py::test_delete_image_from_app",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 1800,
@@ -462,7 +462,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "Space_004",
-    "node": "cases/frame/test_gallery.py::test_delete_image_from_app_and_phone",
+    "node": "G1G3G6冒烟/cases/test_gallery.py::test_delete_image_from_app_and_phone",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 1800,
@@ -472,7 +472,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "Space_005",
-    "node": "cases/frame/test_gallery.py::test_download_image",
+    "node": "G1G3G6冒烟/cases/test_gallery.py::test_download_image",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 1800,
@@ -482,7 +482,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "Space_006",
-    "node": "cases/frame/test_gallery.py::test_video_playback",
+    "node": "G1G3G6冒烟/cases/test_gallery.py::test_video_playback",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 1800,
@@ -492,7 +492,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "Space_007",
-    "node": "cases/frame/test_gallery.py::test_download_video",
+    "node": "G1G3G6冒烟/cases/test_gallery.py::test_download_video",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 1800,
@@ -502,7 +502,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "Space_008",
-    "node": "cases/frame/test_gallery.py::test_delete_video_from_app_and_phone",
+    "node": "G1G3G6冒烟/cases/test_gallery.py::test_delete_video_from_app_and_phone",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 1800,
@@ -512,7 +512,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "AI_001",
-    "node": "cases/frame/test_smoke.py::test_case[DPVRFrames_0054]",
+    "node": "G1G3G6冒烟/cases/test_smoke.py::test_case[DPVRFrames_0054]",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 180,
@@ -522,7 +522,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "AI_002",
-    "node": "cases/frame/test_ai_settings.py::test_ai_voice_type",
+    "node": "G1G3G6冒烟/cases/test_ai_settings.py::test_ai_voice_type",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 180,
@@ -532,7 +532,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "AI_003",
-    "node": "cases/frame/test_ai_settings.py::test_ai_wake_exit_english",
+    "node": "G1G3G6冒烟/cases/test_ai_settings.py::test_ai_wake_exit_english",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 180,
@@ -542,7 +542,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "AI_004",
-    "node": "cases/frame/test_ai_settings.py::test_ai_voice_control_english",
+    "node": "G1G3G6冒烟/cases/test_ai_settings.py::test_ai_voice_control_english",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 180,
@@ -552,7 +552,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "AI_005",
-    "node": "cases/frame/test_ai_settings.py::test_ai_questions_english",
+    "node": "G1G3G6冒烟/cases/test_ai_settings.py::test_ai_questions_english",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 180,
@@ -562,7 +562,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "AI_006",
-    "node": "cases/frame/test_ai_settings.py::test_ai_visual_search_english",
+    "node": "G1G3G6冒烟/cases/test_ai_settings.py::test_ai_visual_search_english",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 180,
@@ -572,7 +572,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "Cam_001",
-    "node": "cases/frame/test_capture_settings.py::test_photo_watermark_download",
+    "node": "G1G3G6冒烟/cases/test_capture_settings.py::test_photo_watermark_download",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 600,
@@ -582,7 +582,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "Cam_002",
-    "node": "cases/frame/test_capture_settings.py::test_photo_watermark_share",
+    "node": "G1G3G6冒烟/cases/test_capture_settings.py::test_photo_watermark_share",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 600,
@@ -592,7 +592,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "Cam_003",
-    "node": "cases/frame/test_capture_settings.py::test_video_watermark",
+    "node": "G1G3G6冒烟/cases/test_capture_settings.py::test_video_watermark",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 600,
@@ -602,7 +602,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "Cam_004",
-    "node": "cases/frame/test_capture_settings.py::test_auto_save_album",
+    "node": "G1G3G6冒烟/cases/test_capture_settings.py::test_auto_save_album",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 600,
@@ -612,7 +612,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "Cam_005",
-    "node": "cases/frame/test_capture_settings.py::test_capture_video_duration[Cam_005]",
+    "node": "G1G3G6冒烟/cases/test_capture_settings.py::test_capture_video_duration[Cam_005]",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 1200,
@@ -622,7 +622,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "SS_001",
-    "node": "cases/frame/test_system_settings.py::test_system_recording_duration",
+    "node": "G1G3G6冒烟/cases/test_system_settings.py::test_system_recording_duration",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 300,
@@ -632,7 +632,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "SS_002",
-    "node": "cases/frame/test_system_settings.py::test_system_restart",
+    "node": "G1G3G6冒烟/cases/test_system_settings.py::test_system_restart",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 300,
@@ -642,7 +642,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "SS_003",
-    "node": "cases/frame/test_system_settings.py::test_system_factory_reset",
+    "node": "G1G3G6冒烟/cases/test_system_settings.py::test_system_factory_reset",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 600,
@@ -652,7 +652,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "SS_004",
-    "node": "cases/frame/test_system_settings.py::test_system_single_unbind",
+    "node": "G1G3G6冒烟/cases/test_system_settings.py::test_system_single_unbind",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 600,
@@ -662,7 +662,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "SS_005",
-    "node": "cases/frame/test_smoke.py::test_case[DPVRFrames_0069]",
+    "node": "G1G3G6冒烟/cases/test_smoke.py::test_case[DPVRFrames_0069]",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 180,
@@ -672,7 +672,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "F-OTA_001",
-    "node": "cases/frame/test_firmware_ota.py::test_bluetooth_firmware_update",
+    "node": "G1G3G6冒烟/cases/test_firmware_ota.py::test_bluetooth_firmware_update",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 1800,
@@ -682,7 +682,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "F-OTA_002",
-    "node": "cases/frame/test_firmware_ota.py::test_wifi_firmware_update",
+    "node": "G1G3G6冒烟/cases/test_firmware_ota.py::test_wifi_firmware_update",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 1800,
@@ -692,7 +692,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "F-OTA_003",
-    "node": "cases/frame/test_firmware_ota.py::test_bluetooth_forced_update_on_start",
+    "node": "G1G3G6冒烟/cases/test_firmware_ota.py::test_bluetooth_forced_update_on_start",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 1800,
@@ -702,7 +702,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "F-OTA_004",
-    "node": "cases/frame/test_firmware_ota.py::test_wifi_optional_update_on_start",
+    "node": "G1G3G6冒烟/cases/test_firmware_ota.py::test_wifi_optional_update_on_start",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 1800,
@@ -712,7 +712,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "MY_001",
-    "node": "cases/frame/test_my.py::test_account",
+    "node": "G1G3G6冒烟/cases/test_my.py::test_account",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 180,
@@ -722,7 +722,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "MY_002",
-    "node": "cases/frame/test_my.py::test_file_history",
+    "node": "G1G3G6冒烟/cases/test_my.py::test_file_history",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 180,
@@ -732,7 +732,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "MY_003",
-    "node": "cases/frame/test_my.py::test_background_activity_permission",
+    "node": "G1G3G6冒烟/cases/test_my.py::test_background_activity_permission",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 180,
@@ -742,7 +742,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "MY_004",
-    "node": "cases/frame/test_my.py::test_permission",
+    "node": "G1G3G6冒烟/cases/test_my.py::test_permission",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 180,
@@ -752,7 +752,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "MY_005",
-    "node": "cases/frame/test_my.py::test_personal_info_privacy",
+    "node": "G1G3G6冒烟/cases/test_my.py::test_personal_info_privacy",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 180,
@@ -762,7 +762,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "MY_006",
-    "node": "cases/frame/test_my.py::test_feedback_navigation",
+    "node": "G1G3G6冒烟/cases/test_my.py::test_feedback_navigation",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 180,
@@ -772,7 +772,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "MY_007",
-    "node": "cases/frame/test_my.py::test_about_app",
+    "node": "G1G3G6冒烟/cases/test_my.py::test_about_app",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 180,
@@ -782,7 +782,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "MY_008",
-    "node": "cases/frame/test_my.py::test_feedback_bug_allow",
+    "node": "G1G3G6冒烟/cases/test_my.py::test_feedback_bug_allow",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 300,
@@ -792,7 +792,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "MY_009",
-    "node": "cases/frame/test_my.py::test_feedback_idea_deny",
+    "node": "G1G3G6冒烟/cases/test_my.py::test_feedback_idea_deny",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 300,
@@ -802,7 +802,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "LLM_001",
-    "node": "cases/frame/test_smoke.py::test_case[DPVRFrames_0083]",
+    "node": "G1G3G6冒烟/cases/test_smoke.py::test_case[DPVRFrames_0083]",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 180,
@@ -812,7 +812,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "LLM_002",
-    "node": "cases/frame/test_smoke.py::test_case[DPVRFrames_0084]",
+    "node": "G1G3G6冒烟/cases/test_smoke.py::test_case[DPVRFrames_0084]",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 180,
@@ -822,7 +822,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "LLM_003",
-    "node": "cases/frame/test_smoke.py::test_case[DPVRFrames_0085]",
+    "node": "G1G3G6冒烟/cases/test_smoke.py::test_case[DPVRFrames_0085]",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 180,
@@ -832,7 +832,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "H-DM_111",
-    "node": "cases/frame/test_phone_assistant.py::test_phone_assistant_card",
+    "node": "G1G3G6冒烟/cases/test_phone_assistant.py::test_phone_assistant_card",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 180,
@@ -842,7 +842,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "H-DM_112",
-    "node": "cases/frame/test_smoke.py::test_case[UNIMPLEMENTED]",
+    "node": "G1G3G6冒烟/cases/test_smoke.py::test_case[UNIMPLEMENTED]",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 180,
@@ -853,7 +853,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "H-DM_113",
-    "node": "cases/frame/test_phone_assistant.py::test_phone_assistant_guide",
+    "node": "G1G3G6冒烟/cases/test_phone_assistant.py::test_phone_assistant_guide",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 180,
@@ -863,7 +863,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "H-DM_114",
-    "node": "cases/frame/test_smoke.py::test_case[UNIMPLEMENTED]",
+    "node": "G1G3G6冒烟/cases/test_smoke.py::test_case[UNIMPLEMENTED]",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 180,
@@ -874,7 +874,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "Cam_000",
-    "node": "cases/frame/test_home_device.py::test_capture_settings_entry",
+    "node": "G1G3G6冒烟/cases/test_home_device.py::test_capture_settings_entry",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 120,
@@ -884,7 +884,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "H-DM_115",
-    "node": "cases/frame/test_phone_assistant.py::test_phone_assistant_back",
+    "node": "G1G3G6冒烟/cases/test_phone_assistant.py::test_phone_assistant_back",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 180,
@@ -894,7 +894,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "Cam_008",
-    "node": "cases/frame/test_capture_settings.py::test_capture_video_duration[Cam_008]",
+    "node": "G1G3G6冒烟/cases/test_capture_settings.py::test_capture_video_duration[Cam_008]",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 400,
@@ -904,7 +904,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "Cam_009",
-    "node": "cases/frame/test_capture_settings.py::test_capture_video_duration[Cam_009]",
+    "node": "G1G3G6冒烟/cases/test_capture_settings.py::test_capture_video_duration[Cam_009]",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 400,
@@ -914,7 +914,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "Cam_010",
-    "node": "cases/frame/test_capture_settings.py::test_capture_video_duration[Cam_010]",
+    "node": "G1G3G6冒烟/cases/test_capture_settings.py::test_capture_video_duration[Cam_010]",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 400,
@@ -924,7 +924,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "Cam_011",
-    "node": "cases/frame/test_capture_settings.py::test_capture_video_duration[Cam_011]",
+    "node": "G1G3G6冒烟/cases/test_capture_settings.py::test_capture_video_duration[Cam_011]",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 600,
@@ -934,7 +934,7 @@
   {
     "sheet": "G1_G3_G6",
     "id": "Cam_012",
-    "node": "cases/frame/test_capture_settings.py::test_capture_video_duration[Cam_012]",
+    "node": "G1G3G6冒烟/cases/test_capture_settings.py::test_capture_video_duration[Cam_012]",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 1200,

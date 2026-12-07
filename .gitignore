@@ -41,3 +41,5 @@ configs/media_batch_state.json
 *.7z
 拍照录像+媒资导入/
 .VisionRay_冒烟测试用例_Frame编号.ref/
+_归档/
+pytest-cache-files-*/

@@ -15,7 +15,7 @@ from studio.devices import Adb
 from studio.errors import TestBlocked
 from studio.home_device import HomeDevicePage
 
-from cases.frame_full._common import guard, param_id
+from _common import guard, param_id
 
 WAIT_MINUTES = int(os.environ.get('G12_WAIT_MINUTES', '30'))
 CLASSIC_PROFILE_MARKERS = ('AudioSink', 'Handsfree', '00001101', '0000110e')

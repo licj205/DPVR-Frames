@@ -13,7 +13,7 @@ from pathlib import PurePosixPath
 
 import pytest
 
-from cases.frame.test_gallery import run
+from test_gallery import run
 from studio.ble_commands import BleMediaCommands
 from studio.devices import Adb
 from studio.errors import WaitTimeout

@@ -14,7 +14,7 @@ from studio.home_device import HomeDevicePage
 from studio.pairing import PairingPage, discovery_panel
 from studio.settings import SettingsPage
 
-from cases.frame_full._common import guard, param_id, review, texts, visible
+from _common import guard, param_id, review, texts, visible
 
 
 def home_ready(android, target):

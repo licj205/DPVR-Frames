@@ -35,7 +35,7 @@ for line in (ROOT / 'work/manual_runs.jsonl').read_text(encoding='utf-8').splitl
     merged[item['id']] = {'status': item['status'], 'seconds': None, 'note': ''}
 
 # 已转人工/跳过的用例不写自动化结果，保持空白
-registry = {e['id']: e for e in json.loads((ROOT / 'cases/frame_full/registry.json').read_text(encoding='utf-8'))}
+registry = {e['id']: e for e in json.loads((ROOT / 'G1G3G6全量/cases/registry.json').read_text(encoding='utf-8'))}
 SKIP = {cid for cid, e in registry.items() if e.get('skip_reason')}
 # 已知最终结果（手动补跑过但当时没落盘）
 OVERRIDE = {'MJ_060': ('PASS', '')}

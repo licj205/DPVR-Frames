@@ -20,29 +20,27 @@ from zipfile import ZipFile
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from studio.layout import FULL_DIR
+from studio.layout import FULL_WORKBOOK
 from studio.workbook import CELL, ROW, Mapping, colnum, inspect
 
 STATUS_TO_SHEET = {'PASS': 'Passed', 'FAIL': 'Failed', 'ERROR': 'Block', 'BLOCKED': 'Block'}
 MODULE_MAP = {
-    'MJ': 'cases/frame_full/test_full_g14_meeting.py',
-    'PAIR': 'cases/frame_full/test_full_g01_pair.py',
-    'SPACE': 'cases/frame_full/test_full_g05_space.py',
-    'Cam': 'cases/frame_full/test_full_g07_capture.py',
-    'My': 'cases/frame_full/test_full_g10_my.py',
-    'AI': 'cases/frame_full/test_full_g06_ai.py',
-    'SS': 'cases/frame_full/test_full_g08_system.py',
-    'F-OTA': 'cases/frame_full/test_full_g09_firmware.py',
-    'H-DM': 'cases/frame_full/test_full_g03_home.py',
-    'IMP': 'cases/frame_full/test_full_g04_import.py',
-    'N_F': 'cases/frame_full/test_full_g00_basic.py',
+    'MJ': 'G1G3G6全量/cases/test_full_g14_meeting.py',
+    'PAIR': 'G1G3G6全量/cases/test_full_g01_pair.py',
+    'SPACE': 'G1G3G6全量/cases/test_full_g05_space.py',
+    'Cam': 'G1G3G6全量/cases/test_full_g07_capture.py',
+    'My': 'G1G3G6全量/cases/test_full_g10_my.py',
+    'AI': 'G1G3G6全量/cases/test_full_g06_ai.py',
+    'SS': 'G1G3G6全量/cases/test_full_g08_system.py',
+    'F-OTA': 'G1G3G6全量/cases/test_full_g09_firmware.py',
+    'H-DM': 'G1G3G6全量/cases/test_full_g03_home.py',
+    'IMP': 'G1G3G6全量/cases/test_full_g04_import.py',
+    'N_F': 'G1G3G6全量/cases/test_full_g00_basic.py',
 }
 
 
 def master_workbook():
-    files = [p for p in sorted(FULL_DIR.glob('Android_DPVR*.xlsx'))
-             if '_回填前' not in p.name and '_编号修复前' not in p.name and '.tmp' not in p.name]
-    return files[0]
+    return FULL_WORKBOOK
 
 
 def cell_xml(address, text, style=''):
@@ -99,7 +97,7 @@ class Round:
         shutil.copy2(self.master, self.workbook)
         self.mods = inspect(str(self.workbook), Mapping())
         self.registry = {e['id']: e for e in json.loads(
-            (ROOT / 'cases/frame_full/registry.json').read_text(encoding='utf-8'))}
+            (ROOT / 'G1G3G6全量/cases/registry.json').read_text(encoding='utf-8'))}
         self.result = {
             'label': label, 'suite': suite,
             'startedAt': datetime.now().isoformat(timespec='seconds'),

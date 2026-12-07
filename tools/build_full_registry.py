@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
-"""生成全量套件注册表 cases/frame_full/registry.json。
+r"""生成全量套件注册表 G1G3G6全量/cases/registry.json。
 
 数据来源：
-  - 用例来源：Android_DPVR Frame-G系列集成_基本功能-202601123.xlsx
-  - 实现来源：cases/frame_full/test_full_g*.py 里的 HANDLERS 字典
+  - 用例来源：G1G3G6全量/Android_DPVR Frame-G系列集成_基本功能-202601123.xlsx
+  - 实现来源：G1G3G6全量/cases/test_full_g*.py 里的 HANDLERS 字典
 
-注册表与冒烟套件 cases/frame/registry.json 完全独立：自动化编号从
+注册表与冒烟套件 G1G3G6冒烟/cases/registry.json 完全独立：自动化编号从
 DPVRFrames_1001 起分配，不会与冒烟的 DPVRFrames_0001~0099 重叠。
 
 用法：
@@ -21,13 +21,14 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'vendor'))
 
+from studio.layout import FULL_WORKBOOK  # noqa: E402
 from studio.workbook import Mapping, inspect  # noqa: E402
 from zipfile import ZipFile  # noqa: E402
 from studio.workbook import parts, strings, ROW, CELL, value  # noqa: E402
 import re  # noqa: E402
 
-SOURCE = ROOT / 'Android_DPVR Frame-G系列集成_基本功能-202601123.xlsx'
-REGISTRY = ROOT / 'cases' / 'frame_full' / 'registry.json'
+SOURCE = FULL_WORKBOOK
+REGISTRY = ROOT / 'G1G3G6全量' / 'cases' / 'registry.json'
 
 # Sheet → 实现模块（全量套件模块统一 test_full_g<NN>_<name>.py 前缀，
 # 避免与冒烟套件同名模块在同一个 pytest 进程里冲突）。
@@ -187,9 +188,15 @@ def read_priorities(source):
 
 
 def load_handlers(path):
-    """直接按文件加载模块，避免依赖包结构。"""
+    """直接按文件加载模块，避免依赖包结构。
+
+    模块之间用同目录平级导入（from _common import …），所以先把用例目录
+    放进 sys.path，效果与 pytest 的 prepend 导入一致。
+    """
     if not path.is_file():
         return {}
+    if str(path.parent) not in sys.path:
+        sys.path.insert(0, str(path.parent))
     spec = importlib.util.spec_from_file_location('full_' + path.stem, path)
     module = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = module
@@ -206,7 +213,7 @@ def build():
         if sheet not in modules:
             missing_files.append(f'工作表不存在：{sheet}')
             continue
-        module_path = ROOT / 'cases' / 'frame_full' / filename
+        module_path = ROOT / 'G1G3G6全量' / 'cases' / filename
         handlers = load_handlers(module_path)
         cases = modules[sheet]['cases']
         known = {c['id'] for c in cases}
@@ -234,9 +241,9 @@ def build():
                 'id': case['id'],
                 'priority': raw,
                 'effective_priority': effective,
-                'node': (f'cases/frame_full/{filename}::test_case[{case["id"].replace("@", "-r")}]'
+                'node': (f'G1G3G6全量/cases/{filename}::test_case[{case["id"].replace("@", "-r")}]'
                          if implemented
-                         else 'cases/frame_full/test_pending.py::test_pending'),
+                         else 'G1G3G6全量/cases/test_pending.py::test_pending'),
                 'requires': [],
                 'glasses_adb_required': sheet in GLASSES_ADB_BY_SHEET,
                 'timeout_seconds': TIMEOUT_BY_CASE.get(

@@ -33,7 +33,7 @@ import pytest
 from studio.errors import TestBlocked, WaitTimeout
 from studio.home_device import HomeDevicePage
 
-from cases.frame_full._common import guard, param_id, review, texts, visible, visible_all
+from _common import guard, param_id, review, texts, visible, visible_all
 
 PKG = 'com.dpvr.frames.android'
 LIST_ACTIVITY = 'RecordingMinutesListActivity'

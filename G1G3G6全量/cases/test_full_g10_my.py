@@ -17,7 +17,7 @@ from studio.feedback_page import FeedbackPage
 from studio.home_device import HomeDevicePage
 from studio.my_page import MyPage
 
-from cases.frame_full._common import guard, param_id, review, texts, visible
+from _common import guard, param_id, review, texts, visible
 
 
 def package(android):

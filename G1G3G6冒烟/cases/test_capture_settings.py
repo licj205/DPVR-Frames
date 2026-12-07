@@ -28,7 +28,7 @@ def _prepare_watermarked_photo(android):
     page.capture()
     page.toggle_round_trip('photo_watermark_switch')
     page.on('photo_watermark_switch')
-    from cases.frame.test_gallery import prepare_new_imported_media
+    from test_gallery import prepare_new_imported_media
     gallery = GalleryPage(android)
     prepare_new_imported_media(gallery, 'image')
     return gallery

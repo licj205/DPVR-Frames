@@ -1,6 +1,6 @@
 """固件 OTA 前置、页面操作与版本校验 —— 全量套件独立副本。
 
-本文件是 `studio/firmware_ota.py` 的**完整复制**，专供 cases/frame_full 使用。
+本文件是 `studio/firmware_ota.py` 的**完整复制**，专供 G1G3G6全量/cases 使用。
 冒烟套件继续用 studio/firmware_ota.py，两者互不共享改动：
 改冒烟的 OTA 不会影响全量，改这里也不会影响冒烟。
 

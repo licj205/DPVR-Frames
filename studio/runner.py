@@ -109,8 +109,10 @@ def write_report(folder, run_id, context, records, entries):
 
 
 def read_registry(cases, relative):
-    path = (cases / relative).resolve()
-    if not path.is_relative_to(cases) or not path.is_file():
+    # 用例按产品线放在各自的 <产品线>/cases/ 目录，注册表可以指向仓库内任意位置；
+    # 每条用例的实现必须与该注册表同目录，这一条仍由调用方校验。
+    path = (cases.parent / relative).resolve()
+    if not path.is_relative_to(cases.parent) or not path.is_file():
         raise ValueError('产品注册表路径无效：' + relative)
     return json.loads(path.read_text(encoding='utf-8')), path.parent
 

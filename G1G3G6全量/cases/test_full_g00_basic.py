@@ -16,7 +16,7 @@ from studio.auth import AuthPage
 from studio.errors import TestBlocked, WaitTimeout
 from studio.home_device import HomeDevicePage
 
-from cases.frame_full._common import guard, param_id, texts
+from _common import guard, param_id, texts
 
 
 def _no_skip_input(android):

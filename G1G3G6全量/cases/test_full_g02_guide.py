@@ -13,7 +13,7 @@ from studio.guide import GuidePage
 from studio.home_device import HomeDevicePage
 from studio.pairing import PairingPage
 
-from cases.frame_full._common import guard, param_id
+from _common import guard, param_id
 
 
 def _package(android):

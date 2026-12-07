@@ -19,7 +19,7 @@ from studio.home_device import HomeDevicePage
 from studio.pairing import PairingPage, discovery_panel
 from studio.settings import SettingsPage
 
-from cases.frame_full._common import guard, param_id, review, texts, visible
+from _common import guard, param_id, review, texts, visible
 
 
 def package(android):
@@ -1428,7 +1428,7 @@ def _pair_flow_case(android, request, model, case_id):
     actual = _device_model(android)
     if actual != model:
         raise TestBlocked(case_id + ' 需要 ' + model + ' 真机，当前现场是 ' + (actual or '未知'))
-    from cases.frame_full.test_full_g01_pair import PairingPage as _PP
+    from test_full_g01_pair import PairingPage as _PP
     pairing = _PP(android)
     pairing.options = dict(pairing.options)
     pairing.options['skip_tutorial'] = False

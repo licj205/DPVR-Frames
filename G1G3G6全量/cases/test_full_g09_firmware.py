@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """G09_固件更新 —— 全量 P0 用例。
 
-完全仿照冒烟套件 `cases/frame/test_firmware_ota.py` 的做法：
+完全仿照冒烟套件 `G1G3G6冒烟/cases/test_firmware_ota.py` 的做法：
 复用 `studio.firmware_ota.manual_update` / `startup_update`，
 它们负责选目标（configs/ota_versions.ini 里 G1/G3/G6 的 task_id + 目标版本）、
 下发测试推送、进入固件更新页、点击 Update Now、等待
@@ -26,7 +26,7 @@ from studio.firmware_ota import (FirmwareUpdatePage, choose_target, clear_target
                                  firmware_version, manual_update, prepare_target)
 from studio.home_device import HomeDevicePage
 
-from cases.frame_full._common import guard, param_id, review, texts
+from _common import guard, param_id, review, texts
 
 
 def _run(android, firmware='bluetooth', acknowledge=True):

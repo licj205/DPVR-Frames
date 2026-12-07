@@ -20,7 +20,7 @@ from studio.errors import TestBlocked, WaitTimeout
 from studio.gallery import GalleryPage
 from studio.settings import SettingsPage
 
-from cases.frame_full._common import guard, param_id, review, texts, visible
+from _common import guard, param_id, review, texts, visible
 
 
 def package(android):

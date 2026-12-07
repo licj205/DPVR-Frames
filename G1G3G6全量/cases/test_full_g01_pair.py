@@ -18,7 +18,7 @@ from studio.errors import TestBlocked, WaitTimeout
 from studio.home_device import HomeDevicePage
 from studio.pairing import PairingPage, discovery_panel
 
-from cases.frame_full._common import guard, param_id, review, texts, visible
+from _common import guard, param_id, review, texts, visible
 
 MODELS = ('G1', 'G3', 'G6')
 
@@ -674,7 +674,7 @@ def pair_096(android, request):
         if not dismissed:
             # 用例预期「点击空白手动结束扫描」；没关闭就是与预期不一致 → 记 BUG。
             try:
-                from cases.frame_full._common import bug
+                from _common import bug
                 bug(android, 'PAIR_096', '点击空白处结束自动发现弹层', '弹层仍然显示', '附近设备弹层未关闭')
             finally:
                 android.restart()

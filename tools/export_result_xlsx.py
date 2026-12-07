@@ -94,7 +94,7 @@ def export(run_dir, clear=True):
 
     entries = load_results(run_dir)
     registry = {e['id']: e for e in json.loads(
-        (ROOT / 'cases/frame_full/registry.json').read_text(encoding='utf-8'))}
+        (ROOT / 'G1G3G6全量/cases/registry.json').read_text(encoding='utf-8'))}
     mods = inspect(str(target), Mapping())
 
     written = 0

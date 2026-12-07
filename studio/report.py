@@ -9,6 +9,7 @@ import os
 import re
 import sys
 
+from .layout import SMOKE_WORKBOOK
 from .workbook import LABELS, Mapping, export as export_workbook
 
 
@@ -163,7 +164,7 @@ def write_manual_report(folder):
     context = json.loads(context_path.read_text(encoding='utf-8')) if context_path.is_file() else {}
 
     entries = {}
-    registry_path = root / 'cases' / 'frame' / 'registry.json'
+    registry_path = root / 'G1G3G6冒烟' / 'cases' / 'registry.json'
     if registry_path.is_file():
         for item in json.loads(registry_path.read_text(encoding='utf-8')):
             entries[('G1_G3_G6', item['id'])] = item
@@ -202,7 +203,7 @@ def write_manual_report(folder):
     report_path = write_report(folder, folder.name, context, records, entries)
 
     # results.xlsx 以原用例表为模板生成：所有用例和格式都在，只回填实际结果列。
-    source = root / 'DPVRFrame_冒烟测试用例.xlsx'
+    source = SMOKE_WORKBOOK
     destination = folder / 'results.xlsx'
     if source.is_file():
         if destination.exists():

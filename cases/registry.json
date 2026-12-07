@@ -1,9 +1,9 @@
 {
-  "common": "common/registry.json",
+  "common": "cases/common/registry.json",
   "products": {
     "Frame": [
-      "frame/registry.json",
-      "frame_full/registry.json"
+      "G1G3G6冒烟/cases/registry.json",
+      "G1G3G6全量/cases/registry.json"
     ]
   },
   "reuse": {}
