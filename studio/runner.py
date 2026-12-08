@@ -535,16 +535,17 @@ def _execute(root, source, mapping, selected, context, stop, emit, timeout, prio
                 if item.get('alias_of'):
                     # 结果别名：同一用例的第二轮不重复执行（固件 OTA 每条都要刷机），
                     # 直接复制主用例的结果。
-                    source = item['alias_of']
+                    # 不能覆盖 source：它是本轮工作簿路径，导出 results.xlsx 还要用。
+                    alias_id = item['alias_of']
                     row = connection.execute(
                         'SELECT status, detail, review FROM results WHERE sheet=? AND id=?',
-                        (case['sheet'], source)).fetchone()
+                        (case['sheet'], alias_id)).fetchone()
                     if row is None:
-                        status, detail = 'BLOCKED', f'别名用例的主用例 {source} 尚未执行。'
+                        status, detail = 'BLOCKED', f'别名用例的主用例 {alias_id} 尚未执行。'
                     else:
                         status, detail = row['status'], row['detail']
                         review = row['review'] or ''
-                    emit('service', f'{case["id"]} 复用 {source} 的结果：{status}')
+                    emit('service', f'{case["id"]} 复用 {alias_id} 的结果：{status}')
                 elif item.get('unimplemented'):
                     # 注册表里标记但未实现的占位节点（如无自动化编号的 iOS 项）不应
                     # 送进 pytest 收集，否则 node 不存在会记 ERROR；直接按未实现处理。
