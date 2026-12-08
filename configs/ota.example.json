@@ -1,0 +1,6 @@
+{
+  "base_url": "https://ota-admin.example.com",
+  "email": "ota-admin@example.com",
+  "password": "OTA_ADMIN_PASSWORD",
+  "ota_path": "/your/ota/api/path"
+}

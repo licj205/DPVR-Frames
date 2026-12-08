@@ -100,9 +100,10 @@ def model_rows(android):
 def pick_model(android, model):
     open_models(android)
     label = f'DPVR {model}'
-    row = android.wait(lambda: next((e for e in model_rows(android) if e.text.strip() == label), None),
-                       f'型号 {label}', 15)
-    row.click()
+    # 1.0.4 起型号列表多了 DPVR G4，一屏放不下：G6 排在第 4 行、落在可视区外，
+    # 只看可见行会误判成「列表里没有 G6」（12-08 PAIR_023 就是这样失败的）。
+    # 交给 PairingPage.select_model 逐屏滚动查找，找不到时它按 BLOCKED 报实际可选型号。
+    PairingPage(android).select_model(label, retry=False)
     android.wait(lambda: android.find('pair.prepare_title'), f'{label} Pairing Ready', 15)
     return label
 
@@ -1053,13 +1054,15 @@ def _g_series_visible(android):
         if discovery_panel(android) is not None:
             pairing.cancel_discovery()
             return False
-    visible_labels = {e.text.strip() for e in model_rows(android)}
+    # 1.0.4 型号列表有 4 个型号（G1/G3/G4/G6），G6 落在首屏之外，
+    # 只读可见行会把「开关是开的」误判成「已隐藏」，进而把开关切反。
+    labels = pairing._model_names()
     android.driver.press_keycode(4)
     android.wait(lambda: android.find('pair.add') or discovery_panel(android) is not None,
                  '从型号页返回未绑定首页', 15)
     if discovery_panel(android) is not None:
         pairing.cancel_discovery()
-    return set(G_MODELS) <= visible_labels
+    return set(G_MODELS) <= labels
 
 
 # ---- PAIR_105 G 系列卡片跟随配对准备页显隐 ----

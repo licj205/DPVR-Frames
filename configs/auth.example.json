@@ -1,0 +1,9 @@
+{
+  "account": "test-account@example.com",
+  "password": "APP_PASSWORD",
+  "alternate_accounts": {
+    "alternate-account@example.com": {
+      "password": "ALTERNATE_APP_PASSWORD"
+    }
+  }
+}

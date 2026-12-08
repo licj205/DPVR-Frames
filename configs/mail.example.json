@@ -1,0 +1,12 @@
+{
+  "imap_host": "imap.example.com",
+  "imap_port": 993,
+  "account": "test-account@example.com",
+  "authorization_code": "IMAP_AUTHORIZATION_CODE",
+  "alternate_accounts": {
+    "alternate-account@example.com": {
+      "login_password": "ALTERNATE_APP_PASSWORD",
+      "authorization_code": "ALTERNATE_IMAP_AUTHORIZATION_CODE"
+    }
+  }
+}

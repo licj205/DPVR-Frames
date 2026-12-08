@@ -14,9 +14,11 @@ vendor/
 # Test runs, evidence, downloads and temporary files
 runs/
 **/runs/
-work/downloads/
-work/tmp/
-work/_evidence/
+# 本机批次脚本、临时证据、调试截图都属于本地产物，不入库
+work/
+.tmp_shots/
+# 压测录制归档体积大，按需线下分发
+压测/*.7z
 *.log
 *.sqlite3
 *.db
