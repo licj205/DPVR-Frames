@@ -225,8 +225,30 @@ class AuthPage:
                 break
             self.d.back()
             self.settle()
-        self.a.wait(lambda: any(self.has(k) for k in ('tabIcon', 'tv_login_by_email',
-            'back_iv', 'tv_cancel')), '账号流程页面加载完成', 25)
+        from .pairing import PairingPage, discovery_panel
+
+        def account_ready():
+            # 未绑定首页会自动弹「附近设备」轮播/卡片；它盖住底部导航时
+            # tabIcon、登录入口都读不到，先取消掉再继续找账号入口（12-07 一轮里
+            # 这个状态让 71 条用例在 setup 等 25 秒后 ERROR）。
+            if discovery_panel(self.a) is not None:
+                try:
+                    PairingPage(self.a).cancel_discovery()
+                except AssertionError as exc:
+                    self.a.log('discovery-cancel-retry', str(exc).splitlines()[0][:120])
+                return False
+            return any(self.has(k) for k in ('tabIcon', 'tv_login_by_email',
+                                             'back_iv', 'tv_cancel',
+                                             'btn_empty_add_device', 'devices_title'))
+
+        try:
+            self.a.wait(account_ready, '账号流程页面加载完成', 25)
+        except WaitTimeout:
+            # 卡片偶尔连元素都读不到（页面树只剩 content 节点），按返回关掉再等一次。
+            self.a.log('auth-home-covered', '账号页 25 秒不可读，按返回关闭遮挡窗口后重试')
+            self.d.back()
+            time.sleep(1)
+            self.a.wait(account_ready, '关闭遮挡窗口后账号流程页面加载完成', 15)
         for _ in range(9):
             self.leave_pending_guide()
             if self.has('tv_cancel') and 'ID Verification' in self.d.page_source:

@@ -25,6 +25,9 @@ from studio.home_device import HomeDevicePage
 from _common import guard, param_id, texts, visible, visible_all, review
 
 
+EMPTY_GALLERY_TEXTS = {'No media recorded', '暂无拍摄内容'}
+
+
 def package(android):
     return android.context['config']['package']
 
@@ -68,20 +71,114 @@ def has_items(android):
     return grid_count(android) > 0
 
 
-def ensure_items(android, minimum=1):
-    """相册为空时自动拍一张并导入，保证用例可单独执行。"""
-    gallery = open_gallery(android)
-    if grid_count(android) >= minimum:
-        return gallery
+def capture_media(android, gallery, label, record=None):
+    """拍一张或录一段并导入，按数据库增减确认成功；返回增加后的相册总数。"""
     from studio.ble_commands import BleMediaCommands
-    before = gallery.stable_media_baseline()
-    BleMediaCommands(android).take_photo()
-    android.assert_wait(lambda: gallery.pending_count_or_zero('home'), before + 1,
-                        '生成相册用例媒资', 90, lambda a, e: a >= e)
+    before = gallery.media_total()
+    baseline = gallery.stable_media_baseline()
+    command = BleMediaCommands(android)
+    (command.record_video(1, 3) if record else command.take_photo())
+    android.assert_wait(lambda: gallery.pending_count_or_zero('home'), baseline + 1,
+                        '生成' + label, 120, lambda a, e: a >= e)
     gallery.import_from('home')
     open_gallery(android)
-    if grid_count(android) < minimum:
-        raise TestBlocked(f'相册至少需要 {minimum} 个内容，当前不足。')
+    after = gallery.media_total()
+    if after <= before:
+        raise TestBlocked(f'导入{label}后相册媒资没有增加，当前 {after} 条。')
+    return after
+
+
+def ensure_items(android, minimum=1):
+    """相册内容不足 minimum 时逐条拍照并导入，保证用例可单独执行。"""
+    gallery = open_gallery(android)
+    while gallery.media_total() < minimum:
+        capture_media(android, gallery, '相册用例媒资')
+    return gallery
+
+
+def ensure_samples(android, images=1, videos=1, total=None):
+    """按类型补足相册样本：图片/视频各至少 N 条，总数至少 total。
+
+    用数据库计数而不是 UI 网格：导入后网格渲染有延迟，单次读缩略图会把
+    已经导入成功的情况判成没有内容。
+    """
+    gallery = open_gallery(android)
+    counts = gallery._media_counts_from_database()
+    while counts['image'] < images:
+        capture_media(android, gallery, '图片样本')
+        counts = gallery._media_counts_from_database()
+    while counts['video'] < videos:
+        capture_media(android, gallery, '视频样本', record=True)
+        counts = gallery._media_counts_from_database()
+    while total and counts['image'] + counts['video'] < total:
+        capture_media(android, gallery, '相册用例媒资')
+        counts = gallery._media_counts_from_database()
+    return gallery
+
+
+def order_samples_ready(android):
+    """同一日期下是否有两条拍摄分钟不同的图片/视频（同日排序用例的最小样本）。"""
+    records = newest_media_records(android, 40)
+    if len(records) < 2:
+        return False
+    newest_date = media_name_time(records[0][1])[0]
+    clocks = {media_name_time(name)[1] for _, name in records
+              if media_name_time(name)[0] == newest_date}
+    return len(clocks) >= 2
+
+
+def build_order_samples(android):
+    """现造同日两条跨分钟样本：拍一张并导入 → 等 65 秒 → 再拍一张并导入。"""
+    from studio.ble_commands import BleMediaCommands
+    gallery = open_gallery(android)
+    command = BleMediaCommands(android)
+    for index in (1, 2):
+        before = gallery.stable_media_baseline()
+        command.take_photo()
+        android.assert_wait(lambda: gallery.pending_count_or_zero('home'), before + 1,
+                            f'生成同日排序样本 {index}', 90, lambda a, e: a >= e)
+        gallery.import_from('home')
+        if index == 1:
+            android.log('order-sample-wait', '等 65 秒让第二条落在不同分钟')
+            time.sleep(65)
+    return open_gallery(android)
+
+
+def record_and_import_video(android, seconds=5):
+    """现录一条新视频并导入，供下载类用例使用。
+
+    下载判据是手机相册新增一条，只有从未保存过的媒资才能读到 +1；复用相册里
+    现成视频时 APP 会识别为 already in gallery，界面仍提示 Saved to Gallery。
+    导入阶段必须临时关闭「自动保存到相册」，否则新视频在导入时就已写入手机相册。
+    """
+    from studio.ble_commands import BleMediaCommands
+    page, switch = auto_save_switch(android)
+    auto_save = page.is_on(switch)
+    try:
+        if auto_save:
+            switch.click()
+            time.sleep(1)
+            page, switch = auto_save_switch(android)
+            if page.is_on(switch):
+                raise TestBlocked('自动保存到相册未能关闭，无法保证新视频未提前写入手机相册。')
+        gallery = open_gallery(android)
+        before = gallery.stable_media_baseline()
+        BleMediaCommands(android).record_video(1, seconds)
+        android.assert_wait(lambda: gallery.pending_count_or_zero('home'), before + 1,
+                            '生成下载用例视频', 60, lambda actual, expected: actual >= expected)
+        gallery.import_from('home', timeout=120)
+    finally:
+        if auto_save:
+            try:
+                page, switch = auto_save_switch(android)
+                if not page.is_on(switch):
+                    switch.click()
+                    time.sleep(1)
+                    page, switch = auto_save_switch(android)
+                android.log('auto-save-restore', {'on': page.is_on(switch)})
+            except Exception as exc:
+                android.log('auto-save-restore-failed', str(exc)[:120])
+    open_gallery(android)
     return gallery
 
 
@@ -135,19 +232,23 @@ def date_headers(android):
 # ---- APP_Gallery_001 相册列表为空 UI 检查 ----
 def gallery_001(android, request):
     def action():
+        # 空载界面由本条用例自己造出来：以 APP 数据库为准先删空，不依赖现场预先清空。
+        gallery = GalleryPage(android)
+        cleared = gallery.clear_media()
         open_gallery(android)
+        assert not has_items(android), f'清空后相册仍显示 {grid_count(android)} 个内容。'
         # 默认 tab 为 All
-        if has_items(android):
-            raise TestBlocked('相册当前非空，无法验证空载界面；需要清空眼镜媒资后执行。')
         empty = texts(android)
-        assert empty, '空态页面没有任何文案。'
+        assert EMPTY_GALLERY_TEXTS & set(empty), f'空态文案不符，当前页面：{empty[:6]}'
         android.capture('gallery-empty')
         for name in ('Videos', 'Photos'):
             tab(android, name)
             assert not has_items(android), f'{name} tab 在空相册下仍显示内容。'
+            assert EMPTY_GALLERY_TEXTS & set(texts(android)), f'{name} tab 未显示空态文案。'
             android.capture('gallery-empty-' + name.lower())
         request.node.user_properties.append(
-            ('studio_detail', f'空相册下 All/Videos/Photos 三个 tab 均显示空态；页面文案：{empty[:5]}。'))
+            ('studio_detail', f'空相册下 All/Videos/Photos 三个 tab 均显示空态；页面文案：{empty[:5]}'
+                              + (f'；执行时自动清空 {cleared} 条媒资' if cleared else '') + '。'))
     guard(android, request, action)
 
 
@@ -182,7 +283,7 @@ def row_5(android, request):
 # ---- ROW_6 相册列表图片视频检查 ----
 def row_6(android, request):
     def action():
-        gallery = ensure_items(android)
+        gallery = ensure_samples(android, images=1, videos=1)
         images = gallery.all('iv_photo') or gallery.all('iv_media')
         rect = images[0].rect
         assert rect['width'] > 0 and rect['height'] > 0, '图片缩略图尺寸为 0。'
@@ -270,14 +371,20 @@ def preview_datetime(android, index):
 
 
 def row_8(android, request):
-    """同一日期内内容按拍摄时间倒序排列（复用现场已有媒资，不新造样本）。
+    """同一日期内内容按拍摄时间倒序排列。
 
     做法：从 file_metadata 取最新一批记录，锁定「最新的那个日期分组」，
     在该分组里找相邻两条拍摄时间（分钟精度）不同的媒资，核对相册列表顺序
-    与 timestamp 倒序一致。找不到可用样本时按 BLOCKED 记录。
+    与 timestamp 倒序一致。现场没有跨分钟样本时先现造两条（拍一张 → 等 65 秒 →
+    再拍一张），造完仍不可用才按 BLOCKED 记录。
     """
     def action():
         open_gallery(android)
+        built = False
+        if not order_samples_ready(android):
+            android.log('order-samples-missing', '现场没有同日跨分钟样本，现造两条')
+            build_order_samples(android)
+            built = True
         records = newest_media_records(android, 40)
         if len(records) < 2:
             raise TestBlocked('媒资库里不足 2 条图片/视频记录，无法校验同日内排序。')
@@ -312,7 +419,8 @@ def row_8(android, request):
         request.node.user_properties.append(
             ('studio_detail',
              f'{newest_date[0]}月{newest_date[1]}日 内第 {index + 1}/{index + 2} 条按拍摄时间倒序：'
-             f'{first[1]} → {second[1]}，与 file_metadata.timestamp 倒序一致（复用现场已有媒资）。'))
+             f'{first[1]} → {second[1]}，与 file_metadata.timestamp 倒序一致'
+             + ('（本轮现造的同日跨分钟样本）' if built else '（复用现场已有媒资）') + '。'))
     guard(android, request, action)
 
 
@@ -345,7 +453,7 @@ def row_19(android, request):
     只在 APP 内删除，不勾选「同时从手机相册删除」，避免影响手机相册与其它用例。
     """
     def action():
-        gallery = ensure_items(android)
+        gallery = ensure_samples(android, images=1, videos=1, total=3)
         before = len(gallery.media_records())
         if before < 3:
             raise TestBlocked(f'APP 媒资只有 {before} 条，删除图片+视频后会不足以验证，需更多样本。')
@@ -481,9 +589,13 @@ def row_36(android, request):
 
 
 def row_53(android, request):
-    """同时删除手机相册内容（视频）：APP 内删除已下载视频，手机相册同步删除。"""
+    """同时删除手机相册内容（视频）：APP 内删除已下载视频，手机相册同步删除。
+
+    前置必须是一条从未保存过的视频：复用相册里已下载过的视频，再点 Download
+    只会命中已有 MediaStore 行，不会有新增，下载断言会误判为产品失败。
+    """
     def action():
-        gallery = ensure_items(android)
+        gallery = record_and_import_video(android)
         gallery.preview('video')
         assert gallery.preview_ready(), '视频预览页未正常打开。'
         gallery.download_and_assert_phone_added('video')

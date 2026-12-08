@@ -131,8 +131,25 @@ def ss_051(android, request):
                 PairingPage(android).cancel_discovery()
         except Exception as exc:
             android.log('unpair-discovery-dismiss-failed', str(exc)[:120])
-        # 主动恢复绑定，避免后续用例全部落在未绑定状态。
-        restore_binding(android)
+        # 解绑发生在 PairingPage 之外，prepare_add_device 不会再等冷却；APP 在解绑后
+        # 立即重绑会提示 Please wait a minute and retry（同 SS_066），必须显式等满 60 秒。
+        android.log('pair-cooldown', '解绑后重新绑定前等待 60 秒')
+        time.sleep(60)
+        # 卡片是独立窗口，页面树里读不到它的元素；按返回键关掉，否则后面找不到首页导航。
+        if not any(android.find(key) for key in ('pair.add', 'pair.home_title', 'tabIcon')):
+            android.log('unbind-dismiss-card', '解绑后附近设备卡片盖住页面，按返回关闭')
+            android.driver.back()
+            time.sleep(.8)
+        # 主动恢复绑定，避免后续用例全部落在未绑定状态；收尾失败与断言失败分开记录。
+        try:
+            restore_binding(android)
+        except AssertionError as exc:
+            message = (str(exc).splitlines() or [''])[0][:160]
+            android.capture('restore-binding-failed')
+            android.log('restore-binding-failed', message)
+            review(request, '单台设备取消配对已成功并跳到未绑定首页；'
+                            '恢复目标绑定失败（收尾问题，不是本条断言失败）：' + message)
+            raise
         request.node.user_properties.append(
             ('studio_detail', '单台设备取消配对成功并跳转未绑定首页，随后已恢复目标绑定。'))
     guard(android, request, action)
@@ -153,9 +170,20 @@ def ensure_pending_media(android):
     gallery.open_home()
     if gallery.pending_count_or_zero('home'):
         return gallery
+    # 以眼镜上报的计数为准：点了拍照不等于真的拍到（12-08 工作台路径复跑，
+    # 眼镜上报 imageCount 一直是 0，首页卡片等 120 秒也等不到）。
+    baseline = gallery.stable_media_baseline()
     BleMediaCommands(android).take_photo()
-    android.wait(lambda: gallery.pending_count_or_zero('home') or None, '出现待导入媒资', 120)
+    try:
+        android.assert_wait(lambda: gallery.reported_media_total(), baseline + 1,
+                            '眼镜拍下待导入媒资', 60,
+                            lambda actual, expected: (actual or 0) >= expected)
+    except WaitTimeout:
+        raise TestBlocked('眼镜没有响应拍照命令（上报媒资计数未增加），无法制造待导入媒资；'
+                          '请确认眼镜相机可用后重跑。') from None
     gallery.open_home()
+    android.assert_wait(lambda: gallery.pending_count_or_zero('home'), baseline + 1,
+                        '首页出现待导入媒资', 120, lambda actual, expected: actual >= expected)
     return gallery
 
 

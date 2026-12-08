@@ -41,6 +41,9 @@ def _enter_tutorial(android):
     """确保停在引导入口页（带 Begin 的那一页）。"""
     pairing = PairingPage(android)
     android.ensure_foreground()
+    # 先让公共弹窗处理器关掉 APP 更新、固件更新、系统蓝牙确认等非测试弹窗，
+    # 再做页面判断；否则弹窗盖住引导页时 on_tutorial() 会误判。
+    android.settle()
     if pairing.on_tutorial():
         return pairing
     if _in_guide(android) and android.find('pair.skip'):
@@ -49,14 +52,20 @@ def _enter_tutorial(android):
     pairing.options['skip_tutorial'] = False
     pairing.require_model_list = True
     pairing.run()
-    if not pairing.on_tutorial():
-        raise AssertionError('重新绑定后未进入使用引导入口页。')
+    try:
+        # 绑定完成后的系统蓝牙确认框可能晚于 observe_late_pairing 的观察窗口出现，
+        # 弹框盖住引导页时单次快照会误判；等待期间由 wait 顺带确认该弹框。
+        android.wait(pairing.on_tutorial, '重新绑定后回到使用引导入口页',
+                     pairing.options['late_popup_timeout'])
+    except WaitTimeout:
+        raise AssertionError('重新绑定后未进入使用引导入口页。') from None
     return pairing
 
 
 def enter_guide(android):
     """确保停在引导第 1 页（Begin 之后）。"""
     pairing = _enter_tutorial(android)
+    android.settle()
     if android.find('pair.tutorial_begin'):
         android.click('pair.tutorial_begin')
         android.wait(lambda: not android.find('pair.tutorial_begin') and android.find('pair.skip'),
@@ -111,10 +120,14 @@ def ug_001(android, request):
         pairing.require_model_list = True
         android.ensure_foreground()
         pairing.run()
-        assert android.driver.current_activity == \
-            android.context['config']['pairing']['tutorial_activity'], (
-                '配对成功后未跳转使用引导页，当前 Activity：%s' % android.driver.current_activity)
-        assert pairing.on_tutorial(), '使用引导入口页未正常显示（缺 Explore Glasses 标题或 Begin 按钮）。'
+        try:
+            # 同上：延迟出现的系统蓝牙确认框会遮住引导页，等待期间由 wait 顺带确认。
+            android.wait(pairing.on_tutorial, '配对成功后进入使用引导入口页',
+                         pairing.options['late_popup_timeout'])
+        except WaitTimeout:
+            raise AssertionError(
+                '配对成功后未跳转使用引导页，当前 Activity：%s'
+                % android.driver.current_activity) from None
         android.capture('guide-auto-entry')
     guard(android, request, action)
 

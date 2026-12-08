@@ -14,6 +14,7 @@ class GuidePage:
     def begin(self):
         a = self.a
         a.ensure_foreground()
+        a.settle()
         if not self.pairing.on_tutorial():
             # 每轮都由用例建立前置状态，避免上轮停在首页或桌面导致失败。
             # PairingPage.prepare_search 会按当前状态解绑；这里先调用 unbind
@@ -23,8 +24,13 @@ class GuidePage:
             # 通过明确型号与完整蓝牙名称建立引导前置。
             self.pairing.require_model_list = True
             self.pairing.run()
-        if not self.pairing.on_tutorial():
-            raise AssertionError('重新绑定后未进入带 Begin 按钮的使用引导入口页。')
+        try:
+            # 绑定后系统蓝牙确认框可能晚于配对观察窗口出现并盖住引导页；
+            # 单次快照会误判，等待期间由 wait 顺带确认该弹框。
+            a.wait(self.pairing.on_tutorial, '使用引导入口页',
+                   self.pairing.options.get('late_popup_timeout', 60))
+        except WaitTimeout:
+            raise AssertionError('重新绑定后未进入带 Begin 按钮的使用引导入口页。') from None
         a.click('pair.tutorial_begin')
         a.wait(lambda: not a.find('pair.tutorial_begin') and a.find('pair.skip'), '进入引导第一页', 12)
         a.capture('guide-first-page')
@@ -32,6 +38,7 @@ class GuidePage:
     def done_to_home(self):
         a = self.a
         a.ensure_foreground()
+        a.settle()
         in_guide = (a.driver.current_activity == self.pairing.options['tutorial_activity']
                     and (a.find('pair.tutorial_begin') or a.find('pair.skip')))
         if not in_guide:

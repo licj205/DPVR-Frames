@@ -90,7 +90,7 @@ def _wait_new_media(gallery, reported_before, ui_before, seconds,
         time.sleep(poll)
 
 
-def record_and_verify(android, label, seconds):
+def record_and_verify(android, request, label, seconds, duration_label):
     """录像 → 等眼镜按设定时长自动停止 → 导入 → 校验该文件真实时长。
 
     只点一次「开始录像」，脚本不发停止命令：Cam_038~043 验的是眼镜按「录像时长」
@@ -129,16 +129,25 @@ def record_and_verify(android, label, seconds):
                         '录像后首页待导入数量', 60, lambda actual, expected: actual >= expected)
     before_ids = set(gallery.imported_files('video'))
     gallery.import_from('home', timeout=seconds + 180)
+    import_seconds = getattr(gallery, 'last_import_seconds', None)
     gallery.assert_new_video_duration(before_ids, seconds, tolerance=tolerance)
     android.capture('video-duration-%s' % label.lower())
+    detail = f'视频时长 {duration_label} 下录像自动停止，导入视频时长约 {seconds} 秒'
+    if import_seconds:
+        android.log('video-import-duration', {'case': label, 'seconds': round(import_seconds, 1)})
+        detail += f'，导入耗时 {import_seconds:.0f} 秒'
+        if import_seconds > seconds + 120:
+            # 慢传输不判失败，但导入速度属于产品体验，留给人工核对。
+            review(request, f'视频导入耗时 {import_seconds:.0f} 秒（{duration_label} 视频），'
+                            '明显慢于本地预期，需人工核对导入速度与传输方式。')
+    request.node.user_properties.append(('studio_detail', detail + '。'))
 
 
 # ---- Cam_038 设置 15S 后眼镜录像自动停止 ----
 def cam_038(android, request):
     def action():
         set_video_duration(android, '15S')
-        record_and_verify(android, 'Cam_038', 15)
-        request.node.user_properties.append(('studio_detail', '视频时长 15S 下录像自动停止，导入视频时长约 15 秒。'))
+        record_and_verify(android, request, 'Cam_038', 15, '15S')
     guard(android, request, action)
 
 
@@ -146,8 +155,7 @@ def cam_038(android, request):
 def cam_039(android, request):
     def action():
         set_video_duration(android, '30S')
-        record_and_verify(android, 'Cam_039', 30)
-        request.node.user_properties.append(('studio_detail', '视频时长 30S 下录像自动停止，导入视频时长约 30 秒。'))
+        record_and_verify(android, request, 'Cam_039', 30, '30S')
     guard(android, request, action)
 
 
@@ -155,8 +163,7 @@ def cam_039(android, request):
 def cam_040(android, request):
     def action():
         set_video_duration(android, '1Min')
-        record_and_verify(android, 'Cam_040', 60)
-        request.node.user_properties.append(('studio_detail', '视频时长 1Min 下录像自动停止，导入视频时长约 60 秒。'))
+        record_and_verify(android, request, 'Cam_040', 60, '1Min')
     guard(android, request, action)
 
 
@@ -164,8 +171,7 @@ def cam_040(android, request):
 def cam_041(android, request):
     def action():
         set_video_duration(android, '3Min')
-        record_and_verify(android, 'Cam_041', 180)
-        request.node.user_properties.append(('studio_detail', '视频时长 3Min 下录像自动停止，导入视频时长约 180 秒。'))
+        record_and_verify(android, request, 'Cam_041', 180, '3Min')
     guard(android, request, action)
 
 
@@ -173,8 +179,7 @@ def cam_041(android, request):
 def cam_042(android, request):
     def action():
         set_video_duration(android, '9Min')
-        record_and_verify(android, 'Cam_042', 540)
-        request.node.user_properties.append(('studio_detail', '视频时长 9Min 下录像自动停止，导入视频时长约 540 秒。'))
+        record_and_verify(android, request, 'Cam_042', 540, '9Min')
     guard(android, request, action)
 
 
@@ -182,8 +187,7 @@ def cam_042(android, request):
 def cam_043(android, request):
     def action():
         set_video_duration(android, '12Min')
-        record_and_verify(android, 'Cam_043', 720)
-        request.node.user_properties.append(('studio_detail', '视频时长 12Min 下录像自动停止，导入视频时长约 720 秒。'))
+        record_and_verify(android, request, 'Cam_043', 720, '12Min')
     guard(android, request, action)
 
 

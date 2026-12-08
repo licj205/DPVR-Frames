@@ -522,6 +522,8 @@ def _execute(root, source, mapping, selected, context, stop, emit, timeout, prio
     fatal = None
     appium_ready = False
     active_case = None
+    # setup 阶段连续失败计数：现场坏掉时及时停轮，避免把剩余用例一条条烧成 ERROR。
+    setup_streak = 0
     try:
         for index, case in enumerate(plan):
             if stop.is_set():
@@ -530,6 +532,8 @@ def _execute(root, source, mapping, selected, context, stop, emit, timeout, prio
             active_case = case
             item = entries.get(key)
             start = time.monotonic()
+            # 每条用例重置；别名/未实现分支不会走子进程，不能沿用上一条的值。
+            setup_failed = False
             status, detail, review = 'NOT_IMPLEMENTED', '此编号尚未关联自动化实现。', ''
             if item:
                 if item.get('alias_of'):
@@ -624,6 +628,7 @@ def _execute(root, source, mapping, selected, context, stop, emit, timeout, prio
                                 answer = json.loads((case_dir / 'result.json').read_text(encoding='utf-8'))
                                 status, detail = answer['status'], answer['detail']
                                 review = answer.get('review') or ''
+                                setup_failed = bool(answer.get('setup_failed'))
                             else:
                                 status, detail = 'ERROR', '执行子进程未生成结果，请查看 pytest.log。'
                         finally:
@@ -649,6 +654,17 @@ def _execute(root, source, mapping, selected, context, stop, emit, timeout, prio
                                (status, detail, duration, review, *key))
             connection.commit()
             emit('case', dict(case, status=status, detail=detail, duration=duration))
+            # 连续 3 条在 setup（fixture 前置）失败，说明现场已不可用：停轮报错，
+            # 不再把后面几十条一条条等成 ERROR。
+            if setup_failed:
+                setup_streak += 1
+                if setup_streak >= 3:
+                    fatal = ('连续 %d 条用例在 setup 阶段失败，判定现场不可用，已停止本轮：%s'
+                             % (setup_streak, (detail or '').splitlines()[0][:140]))
+                    emit('service', fatal)
+                    break
+            else:
+                setup_streak = 0
             if fatal:
                 break
     except Exception as exc:

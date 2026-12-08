@@ -9,6 +9,10 @@ import time
 from .errors import TestBlocked, WaitTimeout
 
 
+class ImportStalled(AssertionError):
+    """导入长时间没有新进度：按产品缺陷收尾，不无限等待，也不拖累后续用例。"""
+
+
 class GalleryPage:
     # 眼镜通过 BLE 周期上报的媒资计数；Frame G1/G3/G6 至少出现以下三种日志。
     # UI 首页通知会滞后于这些上报，读基线必须以眼镜真实计数为准。
@@ -25,6 +29,8 @@ class GalleryPage:
         self.a = android
         self.d = android.driver
         self.package = android.context['config']['package']
+        # 最近一次导入实际耗时（秒），供用例记录/复核导入速度。
+        self.last_import_seconds = None
 
     def all(self, resource):
         from selenium.common.exceptions import StaleElementReferenceException
@@ -297,6 +303,27 @@ class GalleryPage:
                 return values
         return None
 
+    TRANSFER_PROGRESS_LINE = re.compile(r'MediaTransferProgress:.*singleFileProgress=([\d.]+)')
+
+    def transfer_progress(self):
+        """APP 日志里的导入进度（MediaTransferProgress.singleFileProgress）；读不到返回 None。"""
+        phone = self.a.context.get('phone')
+        if not phone:
+            return None
+        from .devices import Adb
+        try:
+            log = Adb().run('-s', phone, 'logcat', '-d', '-v', 'threadtime', '-t', '200',
+                            '-s', 'HomeViewModel', timeout=20)
+        except Exception as exc:
+            self.a.log('transfer-progress-read-error', str(exc).splitlines()[0][:120])
+            return None
+        value = None
+        for line in log.splitlines():
+            match = self.TRANSFER_PROGRESS_LINE.search(line)
+            if match:
+                value = float(match.group(1))
+        return value
+
     def reported_media_total(self):
         """眼镜上报的三类媒资总数；读不到返回 None。"""
         counts = self._read_reported_counts()
@@ -370,6 +397,11 @@ class GalleryPage:
     def media_records(self):
         """读取 APP 已导入媒资的数据库行，用于确认删除后的媒资已不在 APP 内。"""
         return set(self._media_query('select rowid, file_type from file_metadata'))
+
+    def media_total(self):
+        """相册口径的媒资总数（图片+视频，不含录音）。"""
+        counts = self._media_counts_from_database()
+        return counts['image'] + counts['video']
 
     def imported_files(self, kind):
         """返回指定种类已导入的文件，以数据库行 ID 追踪本次新增媒资。"""
@@ -504,14 +536,17 @@ class GalleryPage:
                     self.a.log('import-connection-retry', {'surface': surface, 'status': titles})
                 return bool(titles)
             try:
-                self.a.assert_wait(import_notice_remains, False,
-                                   '首页导入后待导入通知仍存在',
-                                   max(1, timeout - (time.monotonic() - started)))
+                self.wait_import_finished(import_notice_remains, started, timeout)
             except AssertionError as exc:
                 titles = [e.text.strip() for e in self.all('status_title_tv')]
                 progress = [e.text.strip() for e in self.all('status_progress_tv')]
                 self.a.capture('import-not-completed')
-                raise AssertionError(f'{exc}；结束时 APP 状态：{titles}，进度：{progress}。') from None
+                message = f'{exc}；结束时 APP 状态：{titles}，进度：{progress}。'
+                # ImportStalled 要保留类型，用例层据此把「导入卡死」记成产品 BUG。
+                raise (ImportStalled if isinstance(exc, ImportStalled) else AssertionError)(
+                    message) from None
+            self.a.log('import-duration', {'surface': surface,
+                                           'seconds': round(self.last_import_seconds, 1)})
         else:
             self.a.assert_wait(lambda: bool(self.import_card()), False,
                                '空间页导入后待导入卡片仍存在', timeout)
@@ -524,6 +559,51 @@ class GalleryPage:
                            '空间页导入完成后仍显示待导入媒资卡片', timeout)
         self.a.log('imported-media-count', {'surface': surface, 'count': before})
         return before
+
+    def wait_import_finished(self, remains, started, timeout):
+        """等首页导入卡片消失；导入进度还在涨就继续等，长时间没有新进度才判失败。
+
+        真机实测 3 分钟视频的导入要 10 分钟量级（日志 singleFileProgress 稳定上涨
+        到 61% 才被「时长 + 180 秒」的固定上限截断），按固定上限会把正常的慢传输
+        判成失败，并把后续用例拖成 BLOCKED。这里改成看进度：只有进度停住不动才
+        认为导入卡死；读不到进度日志的产品仍退回原来的固定上限。
+        """
+        # 慢传输不设总时长上限：只要进度还在涨就一直等（3 分钟视频实测要 10 分钟量级）。
+        # 唯一的收尾条件是「连续 stall_timeout 秒完全没有新进度」，用来区分传输卡死，
+        # 不是按秒数给导入设上限。
+        stall_timeout = 180
+        fixed_deadline = time.monotonic() + max(timeout, 60)
+        last = None
+        quiet_since = time.monotonic()
+        round_index = 0
+        while True:
+            progress = self.transfer_progress()
+            now = time.monotonic()
+            if progress is None:
+                if now >= fixed_deadline:
+                    raise AssertionError(
+                        f'首页导入后待导入通知仍存在（已等待 {now - started:.0f} 秒）')
+            else:
+                if progress != last:
+                    last, quiet_since = progress, now
+                if now - quiet_since >= stall_timeout:
+                    self.a.capture('import-stalled')
+                    self.a.log('import-stalled', {'elapsed': round(now - started, 1),
+                                                  'stall_seconds': stall_timeout,
+                                                  'last_progress': progress})
+                    raise ImportStalled(
+                        f'导入 {now - started:.0f} 秒仍未完成，且最近 {stall_timeout} 秒'
+                        f'进度停在 {progress} 没有任何变化')
+            # 慢传输要等十几分钟，UI 侧每 18 秒查一次即可：长时间每 3 秒抓 page_source
+            # 会把 UiAutomator2 instrumentation 拖崩（12-08 复跑 Cam_041 就是这样掉的）。
+            round_index += 1
+            if round_index % 3 == 0:
+                if self.a.popups.handle():
+                    continue
+                if not remains():
+                    self.last_import_seconds = time.monotonic() - started
+                    return
+            time.sleep(6)
 
     def media(self, minimum=1):
         # 当前 APP 的空间缩略图使用 iv_photo；旧版本使用 iv_media。
@@ -601,10 +681,12 @@ class GalleryPage:
     def confirm_delete(self, also_phone=False):
         self.require_delete_permission()
         self.action(('ll_activity_delete', 'll_delete'), '删除')
-        if also_phone:
-            checkbox = self.one('delete_radiobutton', '同时从手机相册删除')
-            if checkbox.get_attribute('checked') != 'true':
-                checkbox.click()
+        # 勾选框会保留上一次的选择：12-07 批次里 SPACE_017（also_phone=True）勾过之后，
+        # 紧接着的 SPACE_030（also_phone=False）日志仍是 deleteGallery=true，手机相册被一起删了。
+        # 所以每次都按参数显式对齐，不能依赖对话框的默认状态。
+        checkbox = self.one('delete_radiobutton', '同时从手机相册删除')
+        if (checkbox.get_attribute('checked') == 'true') != also_phone:
+            checkbox.click()
         confirm = self.a.wait(lambda: next((e for e in self.all('tv_confirm') if e.text), None), '确认删除按钮', 10)
         confirm.click()
         self.a.assert_wait(lambda: bool(self.all('tv_confirm')), False, '删除确认弹窗是否仍显示', 15)
@@ -623,9 +705,98 @@ class GalleryPage:
             raise AssertionError(f'删除后 APP 媒资记录变化异常：删除前 {len(before)}，删除后 {len(after)}。')
         self.a.log('app-media-removed', {'record': next(iter(removed)), 'also_phone': also_phone})
 
+    def clear_media(self, also_phone=False):
+        """删除 APP 相册里的全部媒资，返回删除条数；供需要空相册的用例自建前置。
+
+        预览页删除后直接停在下一条（2026-12-08 真机确认），所以一次进预览可以连删
+        当前列表里的条目；删满一屏仍在预览页时按返回回列表再取下一屏。媒资条数以
+        APP 数据库为准。这里不能走 media()/preview_first()：相册刚删空时它们会为
+        补足数量再拍一张并导入，空相册又被填上。
+        """
+        self.open()
+        for node in self.d.find_elements('xpath', "//*[@package='%s' and @text='All']" % self.package):
+            if node.is_displayed():
+                node.click()
+                time.sleep(.6)
+                break
+        before = self.media_total()
+        counts = self._media_counts_from_database()
+        if before:
+            self.a.capture('gallery-before-clear')
+        removed = 0
+        # 一次进预览只能连删当前列表里的条目：删满一屏后仍停在预览页，要回列表取下一屏。
+        # removed 上限兜底「确认框关掉了但没真删」，避免外层 while 空转到用例超时。
+        while counts['image'] + counts['video'] and removed <= before + 4:
+            items = self.all('iv_photo') or self.all('iv_media')
+            if not items:
+                if not self.preview_ready():
+                    break
+                self.d.press_keycode(4)
+                time.sleep(.8)
+                try:
+                    items = self.a.wait(lambda: self.all('iv_photo') or self.all('iv_media'),
+                                        '返回相册列表', 12)
+                except WaitTimeout:
+                    break
+            items[0].click()
+            self.a.wait(self.preview_ready, '媒体预览页', 12)
+            for _ in range(len(items)):
+                self.confirm_delete(also_phone)
+                removed += 1
+                counts = self._media_counts_from_database()
+                if not counts['image'] + counts['video']:
+                    break
+                try:
+                    self.a.wait(self.preview_ready, '删除后预览下一条媒资', 6)
+                except WaitTimeout:
+                    break
+        counts = self._media_counts_from_database()
+        if counts['image'] + counts['video']:
+            raise AssertionError(
+                f"清空相册后仍有 {counts['image']} 张图片、{counts['video']} 个视频。")
+        self.a.log('clear-media', {'before': before, 'removed': removed, 'also_phone': also_phone})
+        return removed
+
+    def current_media(self, kind):
+        """按预览页日期/时间定位当前媒资；不在预览页或无法唯一匹配时返回 None。"""
+        dates = self.all('date_tv')
+        times = self.all('time_tv')
+        if len(dates) != 1 or len(times) != 1:
+            return None
+        date_text = dates[0].text.strip()
+        time_text = times[0].text.strip()
+        date_match = re.search(r'(\d{1,2})/(\d{1,2})$', date_text)
+        time_match = re.search(r'(\d{1,2}):(\d{2})$', time_text)
+        if not date_match or not time_match:
+            self.a.log('preview-media-unmatched', {'date': date_text, 'time': time_text})
+            return None
+        expected = (int(date_match[1]), int(date_match[2]),
+                    int(time_match[1]), int(time_match[2]))
+        matched = []
+        for rowid, path, uri in self._media_query(
+                'select rowid, path, uri from file_metadata where file_type = ?', (kind,)):
+            stamp = re.search(r'(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})', path or '')
+            if not stamp:
+                continue
+            actual = (int(stamp[2]), int(stamp[3]), int(stamp[4]), int(stamp[5]))
+            if actual == expected:
+                matched.append({'rowid': rowid, 'path': path, 'uri': uri})
+        if len(matched) != 1:
+            self.a.log('preview-media-unmatched',
+                       {'date': date_text, 'time': time_text, 'matched': len(matched)})
+            return None
+        return matched[0]
+
     def download_and_assert_phone_added(self, kind):
-        """下载当前媒资，返回 MediaStore 中唯一新增的真实文件 ID。"""
+        """下载当前媒资，返回 MediaStore 中唯一新增的真实文件 ID。
+
+        已保存过的媒资再下载时 APP 只命中已有 MediaStore 行并仍提示 Saved to Gallery，
+        手机相册不会新增；必须先确认当前预览的是未保存媒资。
+        """
         source = getattr(self, 'download_source', None)
+        if source is None:
+            current = self.current_media(kind)
+            source = current['path'] if current else None
         if source:
             self.require_unsaved_files([source])
         before = self.phone_album_rows(kind)

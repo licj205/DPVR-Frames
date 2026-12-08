@@ -76,12 +76,26 @@ def decide(reports, code):
     return 'ERROR', f'pytest 未正常完成，用例收集或执行错误：{code}', review
 
 
+def setup_failed(reports, status):
+    """setup（fixture 前置）阶段失败：现场问题，不是用例断言问题。
+
+    runner 用它做熔断：连续多条在 setup 失败说明现场已经不可用，继续派发只会
+    一条条烧时间（12-07 一轮里 SS_051 收尾失败后，71 条用例全部 setup 超时）。
+    """
+    if status != 'ERROR':
+        return False
+    if any(r['when'] == 'call' for r in reports):
+        return False
+    return any(r['when'] == 'setup' and r['outcome'] == 'failed' for r in reports)
+
+
 def main():
     plugin = Recorder()
     code = pytest.main([sys.argv[1], '-q', '--tb=short', '-p', 'no:cacheprovider'], plugins=[plugin])
     status, detail, review = decide(plugin.reports, code)
-    Path(sys.argv[2]).write_text(json.dumps({'status': status, 'detail': detail, 'review': review},
-                                            ensure_ascii=False), encoding='utf-8')
+    Path(sys.argv[2]).write_text(json.dumps(
+        {'status': status, 'detail': detail, 'review': review,
+         'setup_failed': setup_failed(plugin.reports, status)}, ensure_ascii=False), encoding='utf-8')
 
 
 if __name__ == '__main__':

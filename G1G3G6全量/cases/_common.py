@@ -8,6 +8,7 @@ import re
 import pytest
 
 from studio.errors import TestBlocked
+from studio.gallery import ImportStalled
 
 
 def param_id(case_id):
@@ -23,6 +24,11 @@ def guard(android, request, action):
         android.capture('blocked')
         request.node.user_properties.append(('studio_status', 'BLOCKED'))
         pytest.skip(str(exc))
+    except ImportStalled as exc:
+        # 导入进度停住是产品侧缺陷（现场实测过慢会拖垮后续用例），落进 bug 清单。
+        case_id = getattr(getattr(request.node, 'callspec', None), 'id', None) or request.node.name
+        bug(android, case_id, '导入在进度持续前进时完成',
+            str(exc), '导入进度停止 180 秒仍未恢复；疑似导入卡死，需产品侧排查')
 
 
 def review(request, reason):

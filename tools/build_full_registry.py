@@ -63,13 +63,20 @@ TIMEOUT_BY_SHEET = {
 # 个别用例的现场时长远超模块默认值：Cam_043 要真的录 12 分钟（720 秒），
 # 加上同步等待与导入，G07 的 1200 秒只够把它 SIGKILL 掉。
 TIMEOUT_BY_CASE = {
-    ('G07_拍摄设置', 'Cam_043'): 2700,
+    # 导入不再按秒数设上限（见 GalleryPage.wait_import_finished）：3 分钟视频实测要
+    # 10 分钟量级，9/12 分钟视频更慢，原来的 1200/2700 秒会把正常导入 SIGKILL 掉。
+    ('G07_拍摄设置', 'Cam_041'): 3600,
+    ('G07_拍摄设置', 'Cam_042'): 5400,
+    ('G07_拍摄设置', 'Cam_043'): 7200,
     # SPACE_006 要现场拍两张照片并各导入一次（每次导入约 70~160 秒），
     # G05 默认 300 秒不够走完「造样本 + 两次详情页往返」。
     ('G05_空间', 'SPACE_006'): 900,
 }
-# 需要眼镜 USB/ADB 的用例：全量套件默认不要求，个别模块显式打开。
-GLASSES_ADB_BY_SHEET = {'G09_固件更新'}
+# 需要眼镜 USB/ADB 的用例：全量套件默认不要求。
+# 眼镜 ADB 是 Nova 产品线的需求（studio/nova_ota.py、nova_wifi.py 用它控热点/WiFi）；
+# Frame 的 G09 全程是「OTA 后台上下线版本 + 手机 App 驱动眼镜升级」，studio/firmware_ota.py
+# 不读 context['glasses']，整表标成需要眼镜 ADB 会让 G09 在开跑前被统一判阻塞。
+GLASSES_ADB_BY_SHEET = set()
 
 # 结果别名：这些 Sheet 里「标题重复」的行（同一用例的第二轮）不真跑，
 # 直接复用首次出现那条的结果。固件 OTA 每条都要刷一次机，代价太高。

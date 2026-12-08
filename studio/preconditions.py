@@ -1,5 +1,6 @@
 """业务用例在重装或未绑定状态下恢复登录、目标绑定和首页。"""
 import os
+import time
 from pathlib import PurePosixPath
 
 # 前置等待遗留导入的上限。这些时间计入用例自身超时，按用例超时动态缩放，
@@ -70,7 +71,7 @@ def needs_login_preparation(nodeid):
     return _is_self_managed_binding_case(nodeid)
 
 
-def prepare_business(android, *, force=False):
+def prepare_business(android, *, force=False, reset=True):
     from .auth import AuthPage
     from .home_device import HomeDevicePage
     from .pairing import PairingPage, discovery_panel
@@ -80,12 +81,10 @@ def prepare_business(android, *, force=False):
     fresh = force or auth.has('tv_login_by_email') or any(android.find(key) for key in (
         'pair.add', 'pair.tutorial_begin', 'pair.skip_title')) or discovery_panel(android) is not None
     if not fresh:
+        if reset:
+            ensure_ready_state(android)
         return
     android.log('business-preparation', '恢复登录、目标绑定并跳过新手引导')
-    if auth.has('tv_login_by_email'):
-        auth.login_for_pairing()
-    else:
-        auth.registered()
     pairing = PairingPage(android)
     original = pairing.options.copy()
     try:
@@ -93,10 +92,24 @@ def prepare_business(android, *, force=False):
         # 非配对用例的前置：APP 可能处于未绑定状态（解绑后或首次登录）。
         # 附近设备卡片上如果有多台设备，bind_discovered() 会左右滑动定位目标卡片后
         # 再点 Pair；不能直接取消卡片，否则 APP 仍未绑定，connected() 必然失败。
-        if discovery_panel(android) is not None:
+        # 这条要放在 auth 之前：卡片盖住底部导航时 auth.home() 等不到 tabIcon，
+        # 12-07 SS_065/SS_066 就是这样在 setup 报 25 秒超时的。
+        if not auth.has('tv_login_by_email') and discovery_panel(android) is not None:
             pairing.bind_discovered()
             android.log('business-preparation', '附近设备卡片滑动定位目标并完成绑定')
-        elif android.find('pair.add'):
+        if auth.has('tv_login_by_email'):
+            auth.login_for_pairing()
+        else:
+            auth.registered()
+        # auth.home() 会把页面停在「我的」；未绑定又没弹附近设备轮播时，这里看不到
+        # Add Device，后面的 connected() 会 BLOCKED。先回首页 tab 再判断。
+        if not android.find('pair.add') and not android.find('pair.home_title'):
+            tabs = [e for e in android.driver.find_elements(
+                'id', android.context['config']['package'] + ':id/tabIcon') if e.is_displayed()]
+            if tabs:
+                tabs[0].click()
+                time.sleep(.8)
+        if android.find('pair.add'):
             pairing.require_model_list = True
             pairing.run()
             android.log('business-preparation', '通过型号列表完成目标绑定')
@@ -105,6 +118,66 @@ def prepare_business(android, *, force=False):
         pairing.options.clear()
         pairing.options.update(original)
     android.capture('business-preparation-target-ready')
+    if reset:
+        ensure_ready_state(android)
+
+
+def ensure_ready_state(android):
+    """业务用例开始前验收现场：不合格先就地修复，修不动才解绑重置。
+
+    上一条用例失败或被中断时，APP 可能停在未绑定首页、附近设备卡片、引导页或
+    二级页面。这种现场会让本条用例的 setup 直接超时——12-07 一轮里 SS_051 收尾
+    失败后，紧接着 71 条业务用例全部在 25 秒后 ERROR（G10 十条、G14 五十九条），
+    共烧掉 38 分钟。验收不过时先 home() 就地修复，再不行解绑重置，仍不行记 BLOCKED，
+    不把脏现场算到本条用例头上。
+    """
+    from .errors import TestBlocked, WaitTimeout
+    from .home_device import HomeDevicePage
+    from .pairing import discovery_panel
+
+    name = android.context['glasses_name']
+
+    def ready():
+        title = android.find('pair.home_title')
+        return (title is not None and (title.text or '').strip() == name
+                and discovery_panel(android) is None
+                and android.find('pair.skip_title') is None)
+
+    if ready():
+        return
+    android.log('ready-check', '现场不是目标眼镜首页，先就地修复')
+    try:
+        HomeDevicePage(android).home()
+    except (TestBlocked, WaitTimeout) as exc:
+        android.log('ready-check-reset', '就地修复失败，解绑重置：' + str(exc).splitlines()[0][:120])
+        reset_binding(android)
+    else:
+        if ready():
+            android.log('ready-check', '就地修复后已回到目标首页')
+            return
+        android.log('ready-check-reset', '修复后仍不是目标首页，解绑重置')
+        reset_binding(android)
+    if not ready():
+        android.capture('ready-check-failed')
+        raise TestBlocked('用例前置无法恢复到目标眼镜首页（已尝试就地修复与解绑重置）。')
+
+
+def reset_binding(android):
+    """解绑后等 60 秒冷却再重新绑定目标眼镜（用例前的兜底重置）。"""
+    from .errors import TestBlocked, WaitTimeout
+    from .home_device import HomeDevicePage
+
+    page = HomeDevicePage(android)
+    try:
+        page.home()
+        if page._bound_names():
+            page.unbind()
+            android.log('pair-cooldown', '重置绑定前等待 60 秒冷却')
+            time.sleep(60)
+    except (TestBlocked, WaitTimeout) as exc:
+        android.capture('reset-unbind-failed')
+        android.log('reset-unbind-failed', str(exc).splitlines()[0][:120])
+    prepare_business(android, force=True, reset=False)
 
 
 def prepare_login(android):

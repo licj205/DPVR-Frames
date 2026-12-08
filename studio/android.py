@@ -375,6 +375,19 @@ class Android:
             raise AssertionError(f'元素 {key} 匹配到 {len(found)} 项，请增加定位范围。')
         return found[0] if found else None
 
+    def settle(self):
+        """页面断言前先让公共弹窗处理器清掉非测试弹窗，再读页面状态。
+
+        覆盖 APP 更新、固件更新、系统蓝牙确认、系统权限等 popup_rules 里的弹窗：
+        这些弹窗盖住页面时，任何一次性页面判断（Activity/元素快照）都会误判。
+        wait() 内部已经逐轮处理，这里只服务直接读页面做断言的地方。
+        """
+        for _ in range(7):
+            if not self.popups.handle():
+                return
+            time.sleep(.25)
+        raise TestBlocked('连续处理弹窗 6 次后仍有弹窗遮挡，停止当前用例并保留现场。')
+
     def wait(self, predicate, label, timeout=10, handle_popups=True):
         from selenium.common.exceptions import StaleElementReferenceException, WebDriverException
         deadline = time.monotonic() + timeout
