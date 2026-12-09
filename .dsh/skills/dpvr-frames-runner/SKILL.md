@@ -45,6 +45,7 @@ description: 启动工作台、批量执行、查看证据与报告、回填 Exc
 - 子进程在 setup（fixture 前置）阶段失败时，result.json 带 `setup_failed: true`；
 - 每条用例开始前先等上一条彻底收尾：`wait_device_settled` 会亮屏并等前台窗口连续两次采样不变（最多 20 秒），等待时间不计入本条用例时长；不稳定只记日志，不阻塞用例。
 - **任何一条 setup 失败都不停轮**：先确认 Appium 还在，再恢复现场（回桌面 → 唤醒 → force-stop → 用 `am start -n <launcher 组件>` 显式拉起，见 `studio/runner.recover_scene`），然后继续跑下一条；连续失败按 5s×N（最多 30s）拉长等待，避免在坏现场上打转。
+- 每轮开始会对本轮选中的手机自动设置**屏幕常亮**（`settings put system screen_off_timeout 2147483647`）、**插电不休眠**（`stay_on_while_plugged_in=7`）、把 APP 加入 **Doze 白名单**（`cmd deviceidle whitelist +包名`），并唤醒/解锁一次；跑完在 `finally` 里还原原值。换同事的手机也不用手动设。
 - 只有两种情况会停：使用者主动停止，或手机/眼镜从 ADB 上消失（`所选设备断开`）；停轮时把本轮“计划内但没跑到”的行标成 `BLOCKED` 并写明原因。
 
 关于 `ensure_foreground` 超时（12-08 一轮 G10 连挂 3 条）：

@@ -28,6 +28,53 @@ def case_applies(item, config):
     return (not item.get('models') or config['model'] in item['models']) and (not item.get('products') or config['product'] in item['products'])
 
 
+def keep_screen_awake(adb, phone, package, emit):
+    """长跑期间保持手机常亮、不休眠，并让 APP 免疫 Doze；返回可还原的原值。"""
+    previous = {}
+    if not phone:
+        return previous
+    try:
+        previous['screen_off_timeout'] = adb.shell(
+            phone, 'settings', 'get', 'system', 'screen_off_timeout').strip()
+        adb.shell(phone, 'settings', 'put', 'system', 'screen_off_timeout', '2147483647')
+        previous['stay_on'] = adb.shell(
+            phone, 'settings', 'get', 'global', 'stay_on_while_plugged_in').strip()
+        adb.shell(phone, 'settings', 'put', 'global', 'stay_on_while_plugged_in', '7')
+        adb.shell(phone, 'input', 'keyevent', '224')  # KEYCODE_WAKEUP
+        adb.shell(phone, 'wm', 'dismiss-keyguard')
+        whitelist = adb.shell(phone, 'dumpsys', 'deviceidle', 'whitelist') or ''
+        previous['whitelisted'] = package in whitelist
+        if not previous['whitelisted']:
+            adb.shell(phone, 'cmd', 'deviceidle', 'whitelist', '+' + package)
+        emit('service', '已设置屏幕常亮/插电不休眠（原超时 %s ms），%s 已加入 Doze 白名单'
+             % (previous.get('screen_off_timeout'), package))
+    except Exception as exc:
+        emit('service', '设置屏幕常亮失败：%s' % str(exc).splitlines()[0][:120])
+    return previous
+
+
+def restore_screen_state(adb, phone, package, previous, emit):
+    """把屏幕超时、插电常亮和 Doze 白名单还原成执行前的状态。"""
+    if not phone or not previous:
+        return
+    try:
+        timeout = previous.get('screen_off_timeout')
+        if timeout in (None, '', 'null'):
+            adb.shell(phone, 'settings', 'delete', 'system', 'screen_off_timeout')
+        else:
+            adb.shell(phone, 'settings', 'put', 'system', 'screen_off_timeout', timeout)
+        stay_on = previous.get('stay_on')
+        if stay_on in (None, '', 'null'):
+            adb.shell(phone, 'settings', 'delete', 'global', 'stay_on_while_plugged_in')
+        else:
+            adb.shell(phone, 'settings', 'put', 'global', 'stay_on_while_plugged_in', stay_on)
+        if previous.get('whitelisted') is False:
+            adb.shell(phone, 'cmd', 'deviceidle', 'whitelist', '-' + package)
+        emit('service', '已还原屏幕与休眠设置')
+    except Exception as exc:
+        emit('service', '还原屏幕设置失败：%s' % str(exc).splitlines()[0][:120])
+
+
 def wait_device_settled(adb, context, emit, timeout=20):
     """一条用例开始前，先等上一条彻底收尾：亮屏 + 前台窗口连续两次采样不变。
 
@@ -526,6 +573,8 @@ def _execute(root, source, mapping, selected, context, stop, emit, timeout, prio
     system_locale = ensure_system_english(adb, context['phone'], emit)
     if system_locale:
         context = dict(context, system_locale=system_locale)
+    # 长跑时避免手机自动息屏/休眠（每个同事的手机各自设置，跑完在 finally 里还原）。
+    screen_state = keep_screen_awake(adb, context['phone'], context['config']['package'], emit)
     current_variant = None
 
     def install_variant(variant):
@@ -752,6 +801,7 @@ def _execute(root, source, mapping, selected, context, stop, emit, timeout, prio
                 emit('case', dict(active_case, status='ERROR', detail=fatal, duration=0))
         connection.commit()
     finally:
+        restore_screen_state(adb, context['phone'], context['config']['package'], screen_state, emit)
         if fatal:
             # 停轮时把"计划内但没跑到"的行标成 BLOCKED 并写清原因，报表里不再是一堆
             # "尚未执行/实际执行 0"，能看出是本轮因现场问题中止。
