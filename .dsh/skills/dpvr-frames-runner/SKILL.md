@@ -38,6 +38,21 @@ description: 启动工作台、批量执行、查看证据与报告、回填 Exc
 
 `run` 目录互斥：`runs/.execution.lock` 被占用时，第二个工作台/媒资批次会提示“已有测试正在执行”。
 
+## 长跑与现场恢复（2026-12-09 调整）
+
+一条用例留下的脏现场不该让整轮后面的用例都跑不了。runner 现在这样处理：
+
+- 子进程在 setup（fixture 前置）阶段失败时，result.json 带 `setup_failed: true`；
+- 每条用例开始前先等上一条彻底收尾：`wait_device_settled` 会亮屏并等前台窗口连续两次采样不变（最多 20 秒），等待时间不计入本条用例时长；不稳定只记日志，不阻塞用例。
+- **任何一条 setup 失败都不停轮**：先确认 Appium 还在，再恢复现场（回桌面 → 唤醒 → force-stop → 用 `am start -n <launcher 组件>` 显式拉起，见 `studio/runner.recover_scene`），然后继续跑下一条；连续失败按 5s×N（最多 30s）拉长等待，避免在坏现场上打转。
+- 只有两种情况会停：使用者主动停止，或手机/眼镜从 ADB 上消失（`所选设备断开`）；停轮时把本轮“计划内但没跑到”的行标成 `BLOCKED` 并写明原因。
+
+关于 `ensure_foreground` 超时（12-08 一轮 G10 连挂 3 条）：
+
+- 现场常见是上一条用例停在**系统设置页**（电池优化、蓝牙设置等），APP 任务已被清空；
+- 这种状态（stopped）下 `monkey -p ... LAUNCHER` **拉不起 APP**，真机确认只有 `am start -n <包/Activity>` 有效；`ensure_foreground` 已内置这条兜底，排查时不要再反复 monkey；
+- **G09 固件用例刷完不要立刻接其他模块**：用例判 PASS 只代表版本校验通过，后台 nor 区可能还在写，眼镜重启会把 APP 界面清掉（详见 `dpvr-frames-firmware` 的“刷写收尾”）。
+
 ## run 目录产物
 
 | 文件/目录 | 内容 |

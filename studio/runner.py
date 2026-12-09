@@ -28,6 +28,72 @@ def case_applies(item, config):
     return (not item.get('models') or config['model'] in item['models']) and (not item.get('products') or config['product'] in item['products'])
 
 
+def wait_device_settled(adb, context, emit, timeout=20):
+    """一条用例开始前，先等上一条彻底收尾：亮屏 + 前台窗口连续两次采样不变。
+
+    12-08 夜间长跑里，上一条用例刚结束、APP 还在重启/眼镜还在重连时下一条就开跑，
+    前台在系统页和 APP 之间来回切，setup 直接判失败。这里给现场一个稳定的窗口，
+    不稳定就只记录，不阻塞用例本身。
+    """
+    phone = context.get('phone')
+    if not phone:
+        return True
+    try:
+        adb.shell(phone, 'input', 'keyevent', '224')  # KEYCODE_WAKEUP
+    except Exception:
+        pass
+    last = None
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        try:
+            focus = [line.strip() for line in adb.shell(phone, 'dumpsys', 'window').splitlines()
+                     if 'mCurrentFocus' in line]
+        except Exception:
+            focus = []
+        current = focus[0] if focus else ''
+        if current and current == last:
+            return True
+        last = current
+        time.sleep(1.0)
+    emit('service', '上一条用例结束后前台仍在变化，未完全稳定：%s' % (last or '未知'))
+    return False
+
+
+def recover_scene(context, adb, emit):
+    """setup 连续失败后的现场恢复：回桌面、唤醒、重启 APP、再拉起。
+
+    常见脏现场是上一条用例停在系统设置/电池优化页，或 APP 被系统挂起；
+    恢复后继续派发下一条，避免一条脏页面把整轮后面的用例全拖死。
+    """
+    phone = context.get('phone')
+    package = context['config'].get('package')
+    if not phone or not package:
+        return
+    try:
+        adb.shell(phone, 'input', 'keyevent', '3')       # KEYCODE_HOME
+        adb.shell(phone, 'am', 'force-stop', package)
+        time.sleep(1)
+        adb.shell(phone, 'input', 'keyevent', '224')     # KEYCODE_WAKEUP
+        adb.shell(phone, 'wm', 'dismiss-keyguard')
+        # 被 force-stop 过的 APP 对隐式 LAUNCHER intent 不响应（monkey 拉不起来），
+        # 必须用显式组件启动；组件从 resolve-activity 解析，不写死 SplashActivity。
+        component = None
+        output = adb.shell(phone, 'cmd', 'package', 'resolve-activity', '--brief',
+                           '-c', 'android.intent.category.LAUNCHER', package)
+        for line in reversed([item.strip() for item in (output or '').splitlines() if '/' in item]):
+            if line.startswith(package + '/'):
+                component = line
+                break
+        if component:
+            adb.shell(phone, 'am', 'start', '-n', component)
+        else:
+            adb.shell(phone, 'monkey', '-p', package, '-c', 'android.intent.category.LAUNCHER', '1')
+        time.sleep(3)
+        emit('service', '现场恢复完成：已回桌面并重启 APP')
+    except Exception as exc:
+        emit('service', '现场恢复失败：%s' % str(exc).splitlines()[0][:120])
+
+
 def save_json(path, data):
     Path(path).write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding='utf-8')
 
@@ -522,7 +588,7 @@ def _execute(root, source, mapping, selected, context, stop, emit, timeout, prio
     fatal = None
     appium_ready = False
     active_case = None
-    # setup 阶段连续失败计数：现场坏掉时及时停轮，避免把剩余用例一条条烧成 ERROR。
+    # setup 阶段连续失败计数：只用于拉长恢复节奏，不作为停轮条件。
     setup_streak = 0
     try:
         for index, case in enumerate(plan):
@@ -570,6 +636,10 @@ def _execute(root, source, mapping, selected, context, stop, emit, timeout, prio
                 elif item.get('manual'):
                     status, detail = 'BLOCKED', '本版无人值守执行不支持所需实体动作。'
                 else:
+                    # 上一条用例可能刚结束，APP 还在重启、眼镜还在重连：先等现场稳定再开下一条，
+                    # 不要把上一轮的收尾状态算到本条用例头上。等待时间不计入本条用例时长。
+                    wait_device_settled(adb, context, emit)
+                    start = time.monotonic()
                     install_variant(item.get('app_variant', 'debug'))
                     # 仅在第一条实际 UI 用例前检查服务。未实现、阻塞和筛选掉的用例
                     # 不应因为临时环境没有 Appium 配置而改变其结果。
@@ -654,15 +724,20 @@ def _execute(root, source, mapping, selected, context, stop, emit, timeout, prio
                                (status, detail, duration, review, *key))
             connection.commit()
             emit('case', dict(case, status=status, detail=detail, duration=duration))
-            # 连续 3 条在 setup（fixture 前置）失败，说明现场已不可用：停轮报错，
-            # 不再把后面几十条一条条等成 ERROR。
+            # 任何一条 setup 失败都只做「恢复现场后继续」，不停轮——只要手机还在线，
+            # 后面的用例就必须继续执行。连续失败时逐次拉长等待，避免在坏现场上打转。
             if setup_failed:
                 setup_streak += 1
-                if setup_streak >= 3:
-                    fatal = ('连续 %d 条用例在 setup 阶段失败，判定现场不可用，已停止本轮：%s'
-                             % (setup_streak, (detail or '').splitlines()[0][:140]))
-                    emit('service', fatal)
-                    break
+                first_line = (detail or '').splitlines()[0][:140] if detail else '未知原因'
+                emit('service', '第 %d 条 setup 失败，恢复现场后继续：%s' % (setup_streak, first_line))
+                # 恢复顺序：先确认 Appium 还在、再回桌面重启 APP；都不影响后面的用例继续跑。
+                try:
+                    from .service import start as start_appium
+                    start_appium(root)
+                except Exception as exc:
+                    emit('service', '恢复时检查 Appium 失败：%s' % str(exc).splitlines()[0][:120])
+                recover_scene(context, adb, emit)
+                time.sleep(min(5 * setup_streak, 30))
             else:
                 setup_streak = 0
             if fatal:
@@ -677,6 +752,15 @@ def _execute(root, source, mapping, selected, context, stop, emit, timeout, prio
                 emit('case', dict(active_case, status='ERROR', detail=fatal, duration=0))
         connection.commit()
     finally:
+        if fatal:
+            # 停轮时把"计划内但没跑到"的行标成 BLOCKED 并写清原因，报表里不再是一堆
+            # "尚未执行/实际执行 0"，能看出是本轮因现场问题中止。
+            blocked = connection.execute(
+                "UPDATE results SET status='BLOCKED', detail=? WHERE status='NOT_RUN' AND detail='尚未执行'",
+                ('本轮现场不可用，已停止：' + str(fatal)[:160],)).rowcount
+            if blocked:
+                connection.commit()
+                emit('service', f'剩余 {blocked} 条未执行用例已标记为 BLOCKED（现场不可用）')
         records = [dict(r) for r in connection.execute('SELECT * FROM results')]
         connection.close()
         summary = {name: dict(collections.Counter(r['status'] for r in records if r['sheet'] == name)) for name in modules}

@@ -252,6 +252,17 @@ class Android:
                     self.log('dismiss-system-panel', {'package': current, 'attempt': attempt + 1})
                     self.driver.press_keycode(4)
                     time.sleep(.5)
+                elif current and current != package:
+                    # 上一条用例可能停在系统设置/电池优化等页面，monkey 拉起会被当前
+                    # 页面挡住（12-08 一轮里 My_012 之后连续 3 条就卡在这里）。先回桌面再拉。
+                    self.log('ensure-foreground-home', {'from': current, 'attempt': attempt + 1})
+                    adb.shell(phone, 'input', 'keyevent', '3')  # KEYCODE_HOME
+                    time.sleep(.8)
+                if attempt == 2:
+                    # 最后一次仍拉不起来：进程可能已僵死，重启后再拉起。
+                    self.log('ensure-foreground-restart', package)
+                    adb.shell(phone, 'am', 'force-stop', package)
+                    time.sleep(.8)
                 self.log('launch-app', {'from': self.driver.current_package, 'target': package,
                                         'attempt': attempt + 1})
                 # 不得使用 SplashActivity 或 activate_app；两者可能在启动初始化后回到桌面。
@@ -261,12 +272,37 @@ class Android:
                               'DPVRFrames 成为实际前台窗口并由 Appium 识别', 12)
                     break
                 except WaitTimeout:
+                    # APP 被系统置为 stopped（被 force-stop 或长时间挂起）后，隐式 LAUNCHER
+                    # intent 不会拉起它；真机确认此时 monkey 无效、显式组件 am start 有效。
+                    component = self._launcher_component(adb, phone, package)
+                    if component:
+                        self.log('launch-app-explicit', {'component': component, 'attempt': attempt + 1})
+                        adb.shell(phone, 'am', 'start', '-n', component)
+                        try:
+                            self.wait(lambda: focused() and self.driver.current_package == package,
+                                      'DPVRFrames 显式启动后成为前台窗口', 12)
+                            break
+                        except WaitTimeout:
+                            pass
                     if attempt == 2:
                         raise
                     self.log('launch-app-retry', {'attempt': attempt + 1})
         elif self.driver.current_package != package:  # 仅供无 ADB 的单元测试驱动使用。
             self.driver.activate_app(package)
         self.wait(lambda: self.driver.current_package == package, 'Appium 识别 DPVRFrames 前台', 25)
+
+    @staticmethod
+    def _launcher_component(adb, phone, package):
+        """解析 APP 的 launcher 组件（package/Activity），用于显式启动。"""
+        try:
+            output = adb.shell(phone, 'cmd', 'package', 'resolve-activity', '--brief',
+                               '-c', 'android.intent.category.LAUNCHER', package)
+        except Exception:
+            return None
+        for line in reversed([item.strip() for item in (output or '').splitlines() if '/' in item]):
+            if line.startswith(package + '/'):
+                return line
+        return None
 
     def restart(self):
         """停止后通过启动器恢复 APP，并确认真实前台窗口。"""

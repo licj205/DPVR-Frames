@@ -127,6 +127,20 @@ version=2.00.05
 | 该型号四向 task_id/version 有效 | `TestBlocked`，写明缺哪个方向 |
 | 有可升级/降级空间 | `choose_target` 选另一方向；无法映射则 BLOCKED |
 
+## 刷写收尾（2026-12-08 实测）
+
+用例判 PASS 只代表「读完实际版本、与目标一致」，**固件写入可能还在后台继续**：
+
+- 12-08 一轮里 `F-OTA_002` 20:33 就 PASS 了，但 20:36:40 logcat 仍有 `QC Wi-Fi OTA otaProgress` / `download=100, nor=55→56` / `UpdateGOTAFragment`——nor 部分还在写；
+- 20:37:00 APP 的 ActivityRecord 被一次性全部销毁，前台只剩系统设置页；
+- 紧接着 G10 的 My_013/030/031 三条都在 `ensure_foreground()` 等 50 秒起不来，连续 3 条 setup 失败触发了本轮熔断，G11~G14 全没跑。
+
+结论与做法：
+
+- **G09 不要和其他模块拼在同一轮连着跑**：单独跑，或放到批次最后；刷完后至少留几分钟让眼镜重启、APP 回连首页再跑别的模块。
+- 刷完先确认：APP 首页显示目标眼镜 + 电量可读、系统蓝牙 Bonded devices 有该眼镜，再继续。
+- 看到 `ensure_foreground` 超时、前台停在系统设置页时，先 `am start -n <包/launcher>` 显式拉起（stopped 状态下 monkey 无效），不要反复重试 monkey。
+
 ## 失败语义
 
 - 没有可用固件包、任务配置缺失、后台不可达 → BLOCKED 或 ERROR，不是 FAIL。

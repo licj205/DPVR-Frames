@@ -94,6 +94,8 @@ SS_052（多设备解绑）和多设备相关条目按 BLOCKED；SS_068/069/070 
 
 ## G10 我的
 
+> 12-08 一轮的教训：G10 第一批（My_013/030/031）连续 3 条卡在 `ensure_foreground`，根因是上一条用例停在系统「电池优化」页、APP 任务被清空，而 G09 固件刷写收尾刚把 APP 界面清掉；旧代码只会 monkey，拉不起 stopped 状态的 APP。现已支持 `am start -n` 显式拉起，且 G09 不要与其他模块拼同一轮连着跑（见 `dpvr-frames-firmware` 的“刷写收尾”）。
+
 当前覆盖：My 页 UI、各入口跳转/返回、Personal Info & Privacy / Help & Support、权限列表与 6 个权限开关、后台活动权限（电池优化）、教程页、反馈页设备选择/提交。
 
 权限用例的机制：
