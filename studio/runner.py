@@ -141,6 +141,20 @@ def recover_scene(context, adb, emit):
         emit('service', '现场恢复失败：%s' % str(exc).splitlines()[0][:120])
 
 
+
+
+SESSION_CRASH_MARKERS = (
+    'InvalidContextError',
+    'instrumentation process is not running',
+    'Could not proxy command',
+    'SessionNotCreatedException',
+)
+
+
+def session_crashed(detail):
+    """Appium/UiAutomator2 会话崩溃：基础设施抖动，不代表用例或产品结论。"""
+    text = detail or ""
+    return any(marker in text for marker in SESSION_CRASH_MARKERS)
 def save_json(path, data):
     Path(path).write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding='utf-8')
 
@@ -584,6 +598,18 @@ def _execute(root, source, mapping, selected, context, stop, emit, timeout, prio
         if current_variant == variant:
             return
         version = requested_version if variant == 'debug' else requested_version.removesuffix('-debug')
+        if context.get('reuse_install') and variant == 'debug':
+            # 长跑续跑时保留现场安装：卸载会清掉 APP 数据（录音、相册、权限），
+            # G14 这类依赖已有录音的模块会直接没有素材。默认不开启，工作台行为不变。
+            # 不重装也要核对版本，避免拿旧包的结果当本轮结论。
+            installed = adb.shell(context['phone'], 'dumpsys', 'package', context['config']['package'])
+            installed_versions = re.findall(r'(?m)^\s*versionName=([^\s]+)', installed)
+            if version not in installed_versions:
+                raise RuntimeError(f'现场已安装的 APP 版本与输入不符：期望 {version}，'
+                                   f'实际 {installed_versions or "未读取到"}；请关闭 reuse_install 重装。')
+            current_variant = variant
+            emit('service', '沿用现场已安装的 APP，不卸载重装（reuse_install）。')
+            return
         emit('service', f'每次执行强制重装：先从蒲公英定位并准备 {version} {variant} APP…')
         build_key = resolve_build(pgyer_page, version, None, variant)
         filename = version
@@ -722,46 +748,72 @@ def _execute(root, source, mapping, selected, context, stop, emit, timeout, prio
                                GLASSES_EVIDENCE_DIR=str(case_dir),
                                GLASSES_CASE_TIMEOUT=str(worker_case_timeout),
                                PYTEST_DISABLE_PLUGIN_AUTOLOAD='1', PYTHONPATH=os.pathsep.join([str(root), str(root / 'vendor')]))
-                    with (case_dir / 'pytest.log').open('w', encoding='utf-8') as log:
-                        command = [sys.executable, '--case-worker'] if getattr(sys, 'frozen', False) else [sys.executable, '-m', 'studio.worker']
-                        process = subprocess.Popen([*command, item['node'], str(case_dir / 'result.json')],
-                            cwd=root, env=env, stdout=log, stderr=subprocess.STDOUT,
-                            creationflags=0x08000000 if os.name == 'nt' else 0)
-                        reason = None
+                    def run_case_process(target_dir, label=""):
+                        """跑一次子进程并解析结果；会话崩溃时由调用方决定是否重试。"""
+                        started = time.monotonic()
+                        if label:
+                            emit('service', f'{case["id"]} {label}')
+                        with (target_dir / 'pytest.log').open('w', encoding='utf-8') as log:
+                            command = [sys.executable, '--case-worker'] if getattr(sys, 'frozen', False) else [sys.executable, '-m', 'studio.worker']
+                            process = subprocess.Popen(
+                                [*command, item['node'], str(target_dir / 'result.json')],
+                                cwd=root, env=env, stdout=log, stderr=subprocess.STDOUT,
+                                creationflags=0x08000000 if os.name == 'nt' else 0)
+                            reason = None
+                            answer_review, failed_in_setup = '', False
+                            try:
+                                while process.poll() is None:
+                                    if stop.wait(.15):
+                                        reason = ('INTERRUPTED', '使用者停止执行。')
+                                        break
+                                    case_timeout = item.get('timeout_seconds', timeout)
+                                    if case['sheet'] == 'G00_登录注册':
+                                        case_timeout += 300  # 发码限频时等待 5 分钟后重试一次。
+                                    if time.monotonic() - started > case_timeout:
+                                        reason = ('ERROR', f'用例超时（{case_timeout} 秒）。')
+                                        break
+                                if reason:
+                                    process.terminate()
+                                    process.wait(timeout=10)
+                                    outcome, message = reason
+                                elif (target_dir / 'result.json').exists():
+                                    answer = json.loads((target_dir / 'result.json').read_text(encoding='utf-8'))
+                                    outcome, message = answer['status'], answer['detail']
+                                    answer_review = answer.get('review') or ''
+                                    failed_in_setup = bool(answer.get('setup_failed'))
+                                else:
+                                    outcome, message = 'ERROR', '执行子进程未生成结果，请查看 pytest.log。'
+                                    answer_review, failed_in_setup = '', False
+                            finally:
+                                if process.poll() is None:
+                                    process.kill()
+                                    process.wait()
+                                if reason and (target_dir / 'session.json').exists():
+                                    try:
+                                        session = json.loads((target_dir / 'session.json').read_text(encoding='utf-8'))
+                                        request = urllib.request.Request(session['url'].rstrip('/') + '/session/' + session['session_id'], method='DELETE')
+                                        with urllib.request.urlopen(request, timeout=10):
+                                            pass
+                                    except Exception as exc:
+                                        (target_dir / 'session-cleanup.txt').write_text(str(exc), encoding='utf-8')
+                        return outcome, message, answer_review, failed_in_setup
+
+                    status, detail, review, setup_failed = run_case_process(case_dir)
+                    if status in ('FAIL', 'ERROR') and session_crashed(detail):
+                        # UiAutomator2 instrumentation 崩溃属于基础设施抖动：归档首次产物，
+                        # 重启服务与会话后重跑一次；第二次仍崩才按原结果记录。
+                        emit('service', f'{case["id"]} Appium 会话崩溃，重启服务后重试一次')
+                        for name in ('pytest.log', 'result.json', 'session.json'):
+                            source_file = case_dir / name
+                            if source_file.exists():
+                                source_file.rename(case_dir / name.replace('.', '.attempt1.'))
                         try:
-                            while process.poll() is None:
-                                if stop.wait(.15):
-                                    reason = ('INTERRUPTED', '使用者停止执行。')
-                                    break
-                                case_timeout = item.get('timeout_seconds', timeout)
-                                if case['sheet'] == 'G00_登录注册':
-                                    case_timeout += 300  # 发码限频时等待 5 分钟后重试一次。
-                                if time.monotonic() - start > case_timeout:
-                                    reason = ('ERROR', f'用例超时（{case_timeout} 秒）。')
-                                    break
-                            if reason:
-                                process.terminate()
-                                process.wait(timeout=10)
-                                status, detail = reason
-                            elif (case_dir / 'result.json').exists():
-                                answer = json.loads((case_dir / 'result.json').read_text(encoding='utf-8'))
-                                status, detail = answer['status'], answer['detail']
-                                review = answer.get('review') or ''
-                                setup_failed = bool(answer.get('setup_failed'))
-                            else:
-                                status, detail = 'ERROR', '执行子进程未生成结果，请查看 pytest.log。'
-                        finally:
-                            if process.poll() is None:
-                                process.kill()
-                                process.wait()
-                            if reason and (case_dir/'session.json').exists():
-                                try:
-                                    session = json.loads((case_dir/'session.json').read_text(encoding='utf-8'))
-                                    request = urllib.request.Request(session['url'].rstrip('/') + '/session/' + session['session_id'], method='DELETE')
-                                    with urllib.request.urlopen(request, timeout=10):
-                                        pass
-                                except Exception as exc:
-                                    (case_dir/'session-cleanup.txt').write_text(str(exc), encoding='utf-8')
+                            from .service import start as start_appium
+                            start_appium(root)
+                        except Exception as exc:
+                            emit('service', '重启 Appium 失败：%s' % str(exc).splitlines()[0][:120])
+                        recover_scene(context, adb, emit)
+                        status, detail, review, setup_failed = run_case_process(case_dir, '重试')
                     before_pairing = (status, detail)
                     status, detail = pairing_result(status, detail, case_dir, context['glasses_name'])
                     if (status, detail) != before_pairing:

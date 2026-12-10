@@ -246,6 +246,46 @@ def _importing_titles(gallery):
             if 'importing' in e.text.strip().lower()]
 
 
+def _recover_stuck_import(android, gallery, why):
+    """APP 的媒体传输会卡在 Importing x/y 且不再前进：自身不超时、不报错。
+
+    2026-12-09 夜间轮次实测：卡在 1/2 三十分钟以上，App 一直显示 Importing，
+    没有可点的 Retry，logcat 也不再打 singleFileProgress。重启 APP 能清掉僵死
+    任务（当场验证有效），这里给一次恢复机会，避免一条卡死把后续十几条拖成
+    BLOCKED。返回是否已恢复到空闲首页。
+    """
+    android.capture('import-idle-stuck')
+    # 僵死导入是 APP 缺陷：即使靠重启恢复继续，也要落到 bug 清单，不能被静默抹掉。
+    titles = [e.text.strip() for e in gallery.all('status_title_tv')]
+    progress = [e.text.strip() for e in gallery.all('status_progress_tv')]
+    try:
+        import json
+        from pathlib import Path
+        entry = {
+            'time': time.strftime('%Y-%m-%d %H:%M:%S'),
+            'case': '(前置)遗留导入僵死',
+            'expected': '媒体导入应完成，或给出失败态与可重试入口',
+            'actual': '首页停在 %s，进度 %s，无 Retry、APP 未超时（%s）'
+                      % (' | '.join(titles) or '无标题', ' | '.join(progress) or '无进度', why),
+            'note': '前置重启 APP 清理后继续；该缺陷不计入当前用例',
+        }
+        path = Path('runs/bugs.jsonl')
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open('a', encoding='utf-8') as handle:
+            handle.write(json.dumps(entry, ensure_ascii=False) + '\n')
+        android.log('import-stall-bug', entry)
+    except Exception as exc:
+        android.log('import-stall-bug-failed', str(exc).splitlines()[0][:120])
+    android.log('import-idle-restart', why)
+    try:
+        android.restart()
+    except Exception as exc:
+        android.log('import-idle-restart-failed', str(exc).splitlines()[0][:120])
+        return False
+    gallery.open_home()
+    return not _importing_titles(gallery)
+
+
 def ensure_import_idle(android):
     """业务用例前置：确认首页没有 Importing 进度且待导入通知归零。
 
@@ -273,11 +313,13 @@ def ensure_import_idle(android):
             android.wait(lambda: not _importing_titles(gallery),
                          '前置：等待遗留导入完成', wait, handle_popups=False)
         except WaitTimeout:
-            # 导入长时间不结束（上一用例遗留的僵死任务），先记录现场再判阻塞；
-            # 不在这里强行清数据，避免破坏用例自身对导入时长的验证。
+            # 导入长时间不结束（上一用例遗留的僵死任务）：先重启 APP 清一次；
+            # 仍卡住才判阻塞，避免一条僵死导入把后续十几条用例全拖成 BLOCKED。
             android.capture('import-idle-timeout')
-            titles = _importing_titles(gallery)
-            raise TestBlocked('首页遗留导入在 ' + str(wait) + ' 秒内未完成：' + ' | '.join(titles))
+            if not _recover_stuck_import(android, gallery, '遗留导入超过 %s 秒未完成' % wait):
+                titles = _importing_titles(gallery)
+                raise TestBlocked('首页遗留导入在 ' + str(wait) + ' 秒内未完成，重启 APP 后仍在导入：'
+                                  + ' | '.join(titles))
 
     # 导入进度结束后复查一次页面（导入完成会重绘通知卡片）。
     gallery.open_home()
@@ -297,7 +339,16 @@ def ensure_import_idle(android):
             gallery.import_from('home', timeout=clear_timeout)
         except Exception as exc:
             android.capture('import-idle-clear-failed')
-            raise TestBlocked('前置导入清空遗留媒资失败：' + str(exc).splitlines()[0]) from None
+            if not _recover_stuck_import(android, gallery, '前置清空导入失败：' + str(exc).splitlines()[0]):
+                raise TestBlocked('前置导入清空遗留媒资失败：' + str(exc).splitlines()[0]) from None
+            # 重启后僵死任务已清掉，剩余待导入媒资再导一次；仍失败才算阻塞。
+            if gallery.pending_count_or_zero('home'):
+                try:
+                    gallery.import_from('home', timeout=clear_timeout)
+                except Exception as retry_exc:
+                    android.capture('import-idle-clear-retry-failed')
+                    raise TestBlocked('重启 APP 后重新导入仍失败：'
+                                      + str(retry_exc).splitlines()[0]) from None
         count = gallery.pending_count_or_zero('home')
         if count:
             raise TestBlocked(f'前置导入后首页仍有 {count} 条待导入媒资，未达到归零。')

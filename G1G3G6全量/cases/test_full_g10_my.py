@@ -71,6 +71,16 @@ def trigger_permission(android, label, case_id):
         row = android.wait(lambda: permission_row(android, row_title), f'Permission 行 {row_title}', 15)
         switch = [e for e in row.find_elements('id', pkg + ':id/switch_compat') if e.is_displayed()]
         assert len(switch) == 1, f'{row_title} 开关应唯一，实际 {len(switch)} 个。'
+        # 撤销权限后开关可能仍显示为开（界面缓存 revoke 前的状态）：
+        # 这时第一次点只是「关闭」，不会请求权限，必须先归零再点开。
+        if str(switch[0].get_attribute('checked') or '').lower() == 'true':
+            switch[0].click()
+            time.sleep(1.5)
+            fresh = [e for e in permission_row(android, row_title)
+                     .find_elements('id', pkg + ':id/switch_compat') if e.is_displayed()]
+            if fresh:
+                switch = fresh
+            android.log('permission-switch-reset', {'label': row_title})
         switch[0].click()
         android.wait(lambda: system_dialog_visible(android), f'{row_title} 系统授权弹窗', 15,
                      handle_popups=False)
@@ -147,17 +157,23 @@ def my_029(android, request):
 # ---- My_012 点击 Set 触发系统电池优化页 ----
 def my_012(android, request):
     def action():
-        open_battery_page(android)
-        button = battery_button(android)
-        state = button.text.strip()
-        if state != 'Set':
-            raise TestBlocked(f'Battery Optimization 当前已是 {state!r}，需先移出白名单才能验证点击 Set。')
-        button.click()
-        android.wait(lambda: system_dialog_visible(android), '系统电池优化页', 15, handle_popups=False)
-        android.capture('battery-optimization-page')
-        assert android.driver.current_package != package(android), '点 Set 后没有跳转到系统电池优化页面。'
-        request.node.user_properties.append(
-            ('studio_detail', '点击 Battery Optimization 的 Set 后跳转系统电池优化页。'))
+        # 初始态必须自己造：上一轮可能已经把 APP 加进白名单，按钮成了 Completed。
+        was = battery_whitelisted(android)
+        set_battery_whitelist(android, False)
+        try:
+            open_battery_page(android)
+            button = battery_button(android)
+            state = button.text.strip()
+            assert state == 'Set', f'移出白名单后按钮仍显示 {state!r}，无法验证点击 Set。'
+            button.click()
+            android.wait(lambda: system_dialog_visible(android), '系统电池优化页', 15, handle_popups=False)
+            android.capture('battery-optimization-page')
+            assert android.driver.current_package != package(android), '点 Set 后没有跳转到系统电池优化页面。'
+            request.node.user_properties.append(
+                ('studio_detail', '点击 Battery Optimization 的 Set 后跳转系统电池优化页。'))
+        finally:
+            if was:
+                set_battery_whitelist(android, True)
     guard(android, request, action)
 
 

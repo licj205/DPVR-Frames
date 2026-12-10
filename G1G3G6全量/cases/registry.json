@@ -1963,13 +1963,14 @@
     "id": "H-DM_011",
     "priority": "P0",
     "effective_priority": "P0",
-    "node": "G1G3G6全量/cases/test_full_g03_home.py::test_case[H-DM_011]",
+    "node": "G1G3G6全量/cases/test_pending.py::test_pending",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 300,
     "automation_id": "DPVRFrames_1151",
     "execution_order": 12,
-    "unimplemented": false
+    "unimplemented": true,
+    "skip_reason": "按业务方要求改为人工执行：需眼镜端断连/断电，脚本无法控制"
   },
   {
     "sheet": "G03_首页+多设备管理",
@@ -2418,13 +2419,14 @@
     "id": "H-DM_046",
     "priority": "P0",
     "effective_priority": "P0",
-    "node": "G1G3G6全量/cases/test_full_g03_home.py::test_case[H-DM_046]",
+    "node": "G1G3G6全量/cases/test_pending.py::test_pending",
     "requires": [],
     "glasses_adb_required": false,
     "timeout_seconds": 300,
     "automation_id": "DPVRFrames_1186",
     "execution_order": 47,
-    "unimplemented": false
+    "unimplemented": true,
+    "skip_reason": "按业务方要求改为人工执行：需眼镜端断连/断电，脚本无法控制"
   },
   {
     "sheet": "G03_首页+多设备管理",

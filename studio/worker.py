@@ -81,12 +81,20 @@ def setup_failed(reports, status):
 
     runner 用它做熔断：连续多条在 setup 失败说明现场已经不可用，继续派发只会
     一条条烧时间（12-07 一轮里 SS_051 收尾失败后，71 条用例全部 setup 超时）。
+
+    前置不满足时 prepare_business 抛 TestBlocked，被 guard 转成 skip + studio_status=BLOCKED，
+    状态是 BLOCKED 而不是 ERROR。这种阻塞同样来自 setup：若不触发现场恢复，
+    上一条失败留下的系统设置页会把后面每条都卡成「无法返回 My」（12-09 连挂 33 条）。
+    用例体内 guard 产生的 BLOCKED（when=call）不算，它不脏现场。
     """
-    if status != 'ERROR':
-        return False
     if any(r['when'] == 'call' for r in reports):
         return False
-    return any(r['when'] == 'setup' and r['outcome'] == 'failed' for r in reports)
+    if status == 'ERROR':
+        return any(r['when'] == 'setup' and r['outcome'] == 'failed' for r in reports)
+    if status == 'BLOCKED':
+        return any(r['when'] == 'setup' and r['outcome'] == 'skipped'
+                   and r['properties'].get('studio_status') == 'BLOCKED' for r in reports)
+    return False
 
 
 def main():

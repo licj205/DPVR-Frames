@@ -13,7 +13,7 @@ from studio.guide import GuidePage
 from studio.home_device import HomeDevicePage
 from studio.pairing import PairingPage
 
-from _common import guard, param_id
+from _common import guard, param_id, texts
 
 
 def _package(android):
@@ -141,8 +141,7 @@ def ug_002(android, request):
                      '进入引导第一页', 12)
         number = android.wait(lambda: page_number(android), '引导页码', 10)
         assert number[0] == 1, f'点击 Begin 后应停在第 1 页，实际 {number}。'
-        body = [t for t in android.driver.find_elements('xpath', '//*[@text]')
-                if t.is_displayed() and len(t.text.strip()) > 3]
+        body = [t for t in texts(android) if len(t) > 3]
         assert body, '引导第一页没有显示任何引导内容。'
         android.capture('guide-begin-first-page')
         android.log('guide-begin', {'page': number, 'texts': len(body)})
@@ -162,8 +161,7 @@ def ug_006(android, request):
                              '左滑后页码前进', 15)
         android.capture('guide-swipe-left')
         android.log('guide-swipe-left', {'before': before, 'after': after})
-        body = [t for t in android.driver.find_elements('xpath', '//*[@text]')
-                if t.is_displayed() and len(t.text.strip()) > 3]
+        body = [t for t in texts(android) if len(t) > 3]
         assert body, '左滑后的引导页没有显示内容。'
     guard(android, request, action)
 
@@ -236,8 +234,7 @@ GUIDE_PAGES = 13
 
 
 def guide_body(android):
-    return [t for t in android.driver.find_elements('xpath', '//*[@text]')
-            if t.is_displayed() and (t.text or '').strip()]
+    return texts(android)
 
 
 def page_content(android):

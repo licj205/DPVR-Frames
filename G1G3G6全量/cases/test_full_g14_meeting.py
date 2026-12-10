@@ -167,6 +167,29 @@ def detail_body(android):
     return [t for t in texts(android) if t]
 
 
+def record_and_import(android, seconds=20):
+    """现场录一条录音并在首页导入，回到首页；不依赖上一轮留下的数据。"""
+    from studio.ble_commands import BleMediaCommands
+    from studio.gallery import GalleryPage
+    BleMediaCommands(android).record_audio(1, seconds)
+    gallery = GalleryPage(android)
+    gallery.open_home()
+    gallery.import_from('home', timeout=1200)
+
+
+def ensure_recordings(android, need):
+    """保证列表里至少 need 条录音。
+
+    批次现场可能被重装清空，用例要的多条录音必须自己造，不能指望旧环境。
+    """
+    open_list(android)
+    while len(rows(android)) < need:
+        android.log('g14-record-new', '录音不足 %d 条，现场补录一条' % need)
+        record_and_import(android)
+        open_list(android)
+    return rows(android)
+
+
 def open_fresh_detail(android):
     """确保用一条「还没生成过转写」的录音；没有就现录一条并导入。
 
@@ -176,12 +199,7 @@ def open_fresh_detail(android):
         return open_detail(android, need=('detail_generate',))
     except TestBlocked:
         android.log('g14-record-new', '没有未转写的录音，现场录一条并导入')
-        from studio.ble_commands import BleMediaCommands
-        from studio.gallery import GalleryPage
-        BleMediaCommands(android).record_audio(1, 20)
-        gallery = GalleryPage(android)
-        gallery.open_home()
-        gallery.import_from('home', timeout=1200)
+        record_and_import(android)
         return open_detail(android, need=('detail_generate',))
 
 
@@ -339,9 +357,8 @@ def mj_008(android, request):
 # ---- MJ_010 批量处理-多选 ----
 def mj_010(android, request):
     def action():
-        open_list(android)
-        if len(rows(android)) < 2:
-            raise TestBlocked('批量多选需要至少 2 条录音，当前不足。')
+        # 批量多选要 2 条录音：现场不够就自己录，不依赖旧数据
+        ensure_recordings(android, 2)
         el(android, 'list_batch').click()
         for row in rows(android)[:2]:
             row.click()
@@ -524,7 +541,12 @@ def mj_016(android, request):
 # ---- MJ_017 录音详情-空载 ----
 def mj_017(android, request):
     def action():
-        open_detail(android, need=('detail_empty_state',))
+        try:
+            open_detail(android, need=('detail_empty_state',))
+        except TestBlocked:
+            # 没有未转写的录音就现录一条：空态是「新录音」的天然状态
+            record_and_import(android)
+            open_detail(android, need=('detail_empty_state',))
         empty = android.wait(lambda: visible(android, 'id', PKG + ':id/detail_empty_state'), '空态', 12)
         assert empty is not None, '未转写的录音详情页未显示空态。'
         generate = el(android, 'detail_generate')
@@ -688,10 +710,14 @@ def mj_036(android, request):
 # ---- MJ_042 不记忆播放 ----
 def mj_042(android, request):
     def action():
+        from studio.devices import Adb
         open_detail(android)
-        el(android, 'player_pause').click()
-        android.wait(lambda: float(el(android, 'player_seek').text.strip() or 0) > 0.5, '播放推进', 20)
-        el(android, 'player_pause').click()
+        button = android.wait(lambda: visible(android, 'id', PKG + ':id/player_pause'), '播放按钮', 12)
+        Adb().run('-s', android.context['phone'], 'logcat', '-c')
+        since = float(Adb().shell(android.context['phone'], 'date', '+%s'))
+        button.click()
+        android.wait(lambda: any(s == 'playing' for _, s in _audio_events(android, since)), '开始播放', 20)
+        button.click()  # 暂停
         back_to(android, LIST_ACTIVITY)
         open_detail(android)
         seek = float(el(android, 'player_seek').text.strip() or 0)
@@ -1134,6 +1160,31 @@ def require_long_recording(android):
     return seconds
 
 
+def ensure_long_untranscribed(android):
+    """保证有一条 >=3 分钟、且还没生成过转写的录音；没有就现场录一条。
+
+    纪要生成类用例同时要求「长录音」和「未转写」两个状态，缺一个都会被前置挡下；
+    这些状态必须自己造，不能指望上一轮留下的素材。
+    """
+    open_list(android)
+    for index in range(min(len(rows(android)), 5)):
+        try:
+            open_detail(android, index, need=('detail_generate',))
+        except TestBlocked:
+            continue
+        total = visible(android, 'id', PKG + ':id/player_total')
+        seconds = recording_seconds(total.text if total else '')
+        if seconds is not None and seconds >= LONG_RECORDING_SECONDS:
+            return seconds
+    record_and_import(android, 185)
+    open_list(android)
+    rows(android)[0].click()
+    android.wait(lambda: (android.driver.current_activity or '').endswith(DETAIL_ACTIVITY),
+                 '新录音详情页', 20)
+    total = visible(android, 'id', PKG + ':id/player_total')
+    return recording_seconds(total.text if total else '') or 185
+
+
 def require_transcript(android, index=0):
     """要求当前录音已完成转写。
 
@@ -1158,11 +1209,47 @@ def require_transcript(android, index=0):
         raise TestBlocked('转写页可见文案不足，无法确认转写已完成。')
 
 
+def transcript_ready(android):
+    """当前详情页是否已有可用转写（与 require_transcript 同口径）。"""
+    try:
+        switch_detail_tab(android, TRANSCRIPT_TAB)
+    except WaitTimeout:
+        return False
+    for rid in ('detail_empty_state', 'detail_generation_failure', 'detail_generate',
+                'transcription_generating_content', 'generating_wait_content'):
+        if visible(android, 'id', PKG + ':id/' + rid) is not None:
+            return False
+    return len(detail_body(android)) >= 3
+
+
+def ensure_transcript(android, seconds=20, timeout=900):
+    """保证有一条带转写的录音：先找现成的，没有就现场录一条并等生成。
+
+    批次现场可能被重装清空，转写素材不能依赖上一轮遗留的录音。
+    """
+    open_list(android)
+    for index in range(min(len(rows(android)), 5)):
+        try:
+            require_transcript(android, index)
+            return
+        except TestBlocked:
+            continue
+    android.log('g14-transcript', '没有带转写的录音，现场录一条并生成转写')
+    record_and_import(android, seconds)
+    open_list(android)
+    rows(android)[0].click()
+    android.wait(lambda: (android.driver.current_activity or '').endswith(DETAIL_ACTIVITY),
+                 '新录音详情页', 20)
+    open_generate(android)
+    el(android, 'settings_start').click()
+    android.wait(lambda: transcript_ready(android), '转写生成完成', timeout)
+
+
 # ---- MJ_077 转写成功-Transcript ----
 def mj_077(android, request):
     """转写成功后详情页 Transcript tab 展示转写文本。"""
     def action():
-        require_transcript(android)
+        ensure_transcript(android)
         switch_detail_tab(android, TRANSCRIPT_TAB)
         content = visible(android, 'id', PKG + ':id/detail_transcription')
         body = detail_body(android)
@@ -1177,7 +1264,7 @@ def mj_077(android, request):
 # ---- MJ_078 转写成功-播放录音 ----
 def mj_078(android, request):
     def action():
-        require_transcript(android)
+        ensure_transcript(android)
         el(android, 'player_pause').click()
         android.wait(lambda: float(el(android, 'player_seek').text.strip() or 0) > 0.3, '转写页播放', 20)
         android.capture('transcript-playing')
@@ -1187,7 +1274,7 @@ def mj_078(android, request):
 # ---- MJ_079 转写成功-切换进度条 ----
 def mj_079(android, request):
     def action():
-        require_transcript(android)
+        ensure_transcript(android)
         seek = el(android, 'player_seek')
         rect = seek.rect
         start_x = int(rect['x'] + rect['width'] * .2)
@@ -1207,6 +1294,7 @@ def mj_080(android, request):
     业务口径：录到多段语音时正常验证；样本只有 1 段（录音里没有多段人声）时记 BLOCKED 并转人工复核。
     """
     def action():
+        ensure_transcript(android)
         content = None
         for index in range(6):
             try:
@@ -1258,12 +1346,16 @@ def mj_080(android, request):
 def mj_086(android, request):
     """>=3 分钟录音：Generate 后应同时产出转写文本与纪要（Summary tab 有内容）。"""
     def action():
-        seconds = require_long_recording(android)
+        seconds = ensure_long_untranscribed(android)
         open_generate(android)
         el(android, 'settings_start').click()
         android.wait(lambda: visible(android, 'id', PKG + ':id/transcription_generating_content') is not None
                      or visible(android, 'id', PKG + ':id/generating_wait_content') is not None,
                      '开始生成', 30)
+        # Summary tab 要等生成完成才出现：先等它可点，再切过去（185 秒录音实测要数分钟）
+        android.wait(lambda: next((e for e in android.driver.find_elements('xpath', '//*[@text]')
+                                   if e.is_displayed() and (e.text or '').strip() in SUMMARY_TAB), None),
+                     'Summary tab 出现', 1200)
         switch_detail_tab(android, SUMMARY_TAB)
         retry = android.wait(lambda: next((e for e in android.driver.find_elements('xpath', '//*[@text]')
                                           if e.is_displayed() and (e.text or '').strip() in RETRY_TAB), None),
@@ -1278,7 +1370,7 @@ def mj_086(android, request):
 
 def mj_087(android, request):
     def action():
-        open_detail(android)
+        open_fresh_detail(android)
         total = el(android, 'player_total').text.strip()
         open_generate(android)
         templates = [e for e in android.driver.find_elements('xpath', '//*[@text]')
@@ -1358,7 +1450,7 @@ def mj_039(android, request):
     """
     def action():
         try:
-            require_transcript(android)
+            ensure_transcript(android)
             switch_detail_tab(android, TRANSCRIPT_TAB)
         except WaitTimeout:
             raise TestBlocked(
@@ -1482,7 +1574,7 @@ def mj_096(android, request):
 
 def mj_097(android, request):
     def action():
-        require_transcript(android)
+        ensure_transcript(android)
         title = el(android, 'detail_title')
         assert title.text.strip(), '转写后标题为空。'
         android.capture('transcript-title')
@@ -1508,6 +1600,8 @@ def mj_099(android, request):
     def action():
         open_detail(android)
         el(android, 'player_export').click()
+        el(android, 'recording_export_dialog_root')
+        _wait_export_panel_stable(android)
         for rid in ('recording_export_audio', 'recording_export_transcription', 'recording_export_summary'):
             assert visible(android, 'id', PKG + ':id/' + rid) is not None, f'导出弹窗缺少 {rid}。'
         android.capture('export-all-options')
@@ -1522,6 +1616,8 @@ def mj_100(android, request):
     def action():
         open_detail(android)
         el(android, 'player_export').click()
+        el(android, 'recording_export_dialog_root')
+        _wait_export_panel_stable(android)
         for rid in ('recording_export_audio', 'recording_export_transcription'):
             assert visible(android, 'id', PKG + ':id/' + rid) is not None, f'导出弹窗缺少 {rid}。'
         android.capture('export-audio-transcript')
@@ -1661,6 +1757,8 @@ def mj_110(android, request):
     def action():
         open_detail(android)
         el(android, 'player_export').click()
+        el(android, 'recording_export_dialog_root')
+        _wait_export_panel_stable(android)
         summary = visible(android, 'id', PKG + ':id/recording_export_summary')
         assert summary is not None, '导出弹窗缺少 Summary 选项。'
         android.capture('export-summary-option')
