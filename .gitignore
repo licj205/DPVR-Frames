@@ -46,3 +46,9 @@ configs/media_batch_state.json
 .VisionRay_冒烟测试用例_Frame编号.ref/
 _归档/
 pytest-cache-files-*/
+
+# 压测目录自带离线运行时/安卓工具链，不入库
+压测/**/.tools/
+压测/**/__pycache__/
+# 压测下的打包副本（与根目录 media_batch 工具同源）
+压测/拍照录像+媒资导入/
