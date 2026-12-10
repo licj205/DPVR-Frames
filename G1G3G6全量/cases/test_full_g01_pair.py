@@ -432,6 +432,14 @@ def _search_hint(android):
     return ('Cannot find your device' in body) or ('check results' in body) or ('找不到您的设备' in body)
 
 
+def _bottom_tabs(android):
+    """底部导航 tab 的 content-desc，按横向位置排序（用例 1.3）。"""
+    items = android.driver.find_elements(
+        'xpath', "//*[@content-desc='Home' or @content-desc='Voice Assistant' "
+                 "or @content-desc='Gallery' or @content-desc='Settings']")
+    return [e.get_attribute('content-desc') for e in sorted(items, key=lambda e: e.rect['x'])]
+
+
 def pair_001(android, request):
     def action():
         unbound_home(android)
@@ -439,8 +447,12 @@ def pair_001(android, request):
             PairingPage(android).cancel_discovery()
         assert android.find('pair.add') or android.find('pair.models_title'), '未绑定首页没有添加设备入口'
         assert texts(android), '未绑定首页没有任何文案'
+        tabs = _bottom_tabs(android)
+        assert tabs == ['Home', 'Voice Assistant', 'Gallery', 'Settings'], (
+            '底部导航不是 首页/语音助手/图片/设置：%s' % tabs)
         android.capture('empty-home')
-        request.node.user_properties.append(('studio_detail', '未绑定首页正常展示添加设备入口。'))
+        request.node.user_properties.append(
+            ('studio_detail', '未绑定首页正常展示添加设备入口；底部导航 ' + '/'.join(tabs) + '。'))
     guard(android, request, action)
 
 
@@ -771,6 +783,37 @@ def _add_device(android):
     el(android, 'btn_empty_add_device').click()
 
 
+def _bluetooth_on(android):
+    from studio.devices import Adb
+    return Adb().shell(android.context['phone'], 'settings', 'get', 'global',
+                       'bluetooth_on').strip() == '1'
+
+
+def _dialog_button(android, rid):
+    return next((e for e in android.driver.find_elements('id', package(android) + ':id/' + rid)
+                 if e.is_displayed()), None)
+
+
+def _turn_on_bluetooth(android, timeout=25):
+    """按弹窗 Turn on 开蓝牙；系统「允许开启蓝牙」确认框出现时点掉。"""
+    button = _dialog_button(android, 'btn_confirm')
+    assert button is not None, '蓝牙关闭提示弹窗没有 Turn on 按钮'
+    button.click()
+    deadline = time.time() + timeout
+    allowed = False
+    while time.time() < deadline:
+        if _bluetooth_on(android):
+            return
+        if not allowed:
+            allow = next((e for e in android.driver.find_elements('xpath', "//*[@text='Allow']")
+                          if e.is_displayed()), None)
+            if allow is not None:
+                allow.click()
+                allowed = True
+        time.sleep(1)
+    raise AssertionError('点 Turn on 后蓝牙仍未开启（system bluetooth_on 还是 0）')
+
+
 def pair_003(android, request):
     def action():
         try:
@@ -780,6 +823,33 @@ def pair_003(android, request):
             android.capture('detect-bt-off-location-off')
             assert 'bluetooth' in body.lower() or '蓝牙' in body, '蓝牙与位置都关闭时，提示内容未提到蓝牙：' + body[:120]
             request.node.user_properties.append(('studio_detail', '蓝牙+位置均关闭时提示：' + body[:120]))
+
+            # 步骤 2 前半：按弹窗的 Turn on 打开蓝牙，再点 Add Device 应改为提示位置服务
+            _turn_on_bluetooth(android)
+            android.capture('bluetooth-turned-on')
+            leftover = _dialog_button(android, 'btn_cancel')
+            if leftover is not None:
+                leftover.click()
+                time.sleep(1)
+            _add_device(android)
+            body = _detect_dialog(android)
+            android.capture('detect-location-off-after-bt')
+            assert 'location' in body.lower() or '位置' in body, (
+                '打开蓝牙后再次点 Add Device 未提示位置服务：' + body[:120])
+            request.node.user_properties.append(
+                ('studio_detail', '打开蓝牙后再次点击提示：' + body[:120]))
+
+            # 步骤 2 后半：位置也打开后应直接进入设备选择页面
+            cancel = _dialog_button(android, 'btn_cancel')
+            if cancel is not None:
+                cancel.click()
+                time.sleep(1)
+            _set_switch(android, location=True)
+            _add_device(android)
+            android.wait(lambda: android.find('pair.models_title'), 'Select Your Glasses 型号列表', 25)
+            android.capture('models-after-switches')
+            request.node.user_properties.append(
+                ('studio_detail', '蓝牙与位置都打开后点 Add Device 直接进入型号列表。'))
         finally:
             _restore_switches(android)
     guard(android, request, action)
@@ -794,6 +864,18 @@ def pair_004(android, request):
             android.capture('detect-location-off')
             assert 'location' in body.lower() or '位置' in body, '位置关闭时，提示内容未提到位置：' + body[:120]
             request.node.user_properties.append(('studio_detail', '仅位置关闭时提示：' + body[:120]))
+
+            # 用例步骤 2：打开位置后再次点击，应直接进入设备选择页面
+            cancel = _dialog_button(android, 'btn_cancel')
+            if cancel is not None:
+                cancel.click()
+                time.sleep(1)
+            _set_switch(android, location=True)
+            _add_device(android)
+            android.wait(lambda: android.find('pair.models_title'), 'Select Your Glasses 型号列表', 25)
+            android.capture('models-after-location-on')
+            request.node.user_properties.append(
+                ('studio_detail', '打开位置后再次点 Add Device 直接进入型号列表。'))
         finally:
             _restore_switches(android)
     guard(android, request, action)
@@ -808,9 +890,41 @@ def pair_005(android, request):
             android.capture('detect-bluetooth-off')
             assert 'bluetooth' in body.lower() or '蓝牙' in body, '蓝牙关闭时，提示内容未提到蓝牙：' + body[:120]
             request.node.user_properties.append(('studio_detail', '仅蓝牙关闭时提示：' + body[:120]))
+
+            # 用例步骤 2：打开蓝牙后再次点击，应直接进入设备选择页面
+            _turn_on_bluetooth(android)
+            android.capture('bluetooth-turned-on')
+            leftover = _dialog_button(android, 'btn_cancel')
+            if leftover is not None:
+                leftover.click()
+                time.sleep(1)
+            _add_device(android)
+            android.wait(lambda: android.find('pair.models_title'), 'Select Your Glasses 型号列表', 25)
+            android.capture('models-after-bluetooth-on')
+            request.node.user_properties.append(
+                ('studio_detail', '打开蓝牙后再次点 Add Device 直接进入型号列表。'))
         finally:
             _restore_switches(android)
     guard(android, request, action)
+
+
+def _allow_bluetooth_prompt(android, timeout=15):
+    """点 Turn on 后系统弹「是否允许开启蓝牙」，点 Allow 并等回到 APP。返回是否出现过系统框。"""
+    appeared = False
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        allow = next((e for e in android.driver.find_elements('xpath', "//*[@text='Allow']")
+                      if e.is_displayed()), None)
+        if allow is not None:
+            appeared = True
+            android.capture('system-bluetooth-prompt')
+            allow.click()
+            time.sleep(1.5)
+            continue
+        if android.driver.current_package == package(android):
+            return appeared
+        time.sleep(1)
+    return appeared
 
 
 def _dialog_case(android, request, case_id, action_name):
@@ -822,28 +936,68 @@ def _dialog_case(android, request, case_id, action_name):
             android.capture(case_id + '-dialog')
             if action_name == 'show':
                 assert body.strip(), '检测提示弹窗内容为空'
+                detail = case_id + ' 弹窗内容：' + body[:120]
             elif action_name == 'cancel':
-                cancel = next((e for e in android.driver.find_elements('id', package(android) + ':id/tv_cancel')
-                               if e.is_displayed()), None)
+                cancel = _dialog_button(android, 'btn_cancel')
                 assert cancel is not None, '检测提示弹窗没有 Cancel'
                 cancel.click()
-                time.sleep(1)
+                android.wait(lambda: _dialog_button(android, 'btn_confirm') is None, '检测弹窗关闭', 20)
                 assert android.find('pair.add') is not None, 'Cancel 后没有回到未绑定首页'
+                android.capture(case_id + '-after-cancel')
+                detail = case_id + ' 点 Cancel 关闭弹窗并回到未绑定首页。'
             else:
-                confirm = next((e for e in android.driver.find_elements('id', package(android) + ':id/tv_confirm')
-                                if e.is_displayed()), None)
+                confirm = _dialog_button(android, 'btn_confirm')
                 assert confirm is not None, '检测提示弹窗没有确认按钮'
+                label = (confirm.text or '').strip()
                 confirm.click()
-                time.sleep(2)
-                assert android.driver.current_package != package(android) or android.find('pair.add') is not None,                     '点击确认后既没跳系统页也没返回首页'
-            request.node.user_properties.append(('studio_detail', case_id + ' 弹窗动作 ' + action_name + ' 通过'))
+                android.wait(lambda: _dialog_button(android, 'btn_confirm') is None, '检测弹窗关闭', 20)
+                # 按钮语义是「Turn on」：关掉 APP 弹窗后系统还会弹一次是否允许开启蓝牙
+                system_prompt = _allow_bluetooth_prompt(android)
+                if android.find('pair.models_title'):
+                    landed = '型号列表'
+                elif android.find('pair.add'):
+                    landed = '未绑定首页'
+                else:
+                    landed = '其他页面（%s）' % android.driver.current_activity
+                android.capture(case_id + '-after-confirm')
+                assert '其他页面' not in landed, '点「' + label + '」后既没回首页也没进型号页：' + landed
+                detail = (case_id + ' 点「' + label + '」关闭弹窗'
+                          + ('（系统弹出允许开启蓝牙，已点 Allow）' if system_prompt else '')
+                          + '，停在' + landed + '。')
+            request.node.user_properties.append(('studio_detail', detail))
         finally:
             _restore_switches(android)
     guard(android, request, action)
 
 
+def _dialog_texts(android):
+    """当前检测弹窗的标题与正文。"""
+    def pick(rid):
+        return next((e.text.strip() for e in android.driver.find_elements('id', package(android) + ':id/' + rid)
+                     if e.is_displayed() and (e.text or '').strip()), '')
+    return pick('tv_title'), pick('tv_message')
+
+
 def pair_010(android, request):
-    _dialog_case(android, request, 'PAIR_010', 'show')
+    def action():
+        try:
+            _set_switch(android, bluetooth=False, location=True)
+            _add_device(android)
+            _detect_dialog(android)
+            title, message = _dialog_texts(android)
+            android.capture('PAIR_010-dialog')
+            assert title == 'Bluetooth is off', '弹窗标题不是 Bluetooth is off：' + title
+            low = message.lower()
+            assert 'turn on bluetooth' in low and 'nearby glasses' in low, '弹窗正文与用例描述不符：' + message
+            cancel, confirm = _dialog_button(android, 'btn_cancel'), _dialog_button(android, 'btn_confirm')
+            assert cancel is not None and confirm is not None, '弹窗缺少 Cancel / 确认按钮（用例 1.3）'
+            request.node.user_properties.append(
+                ('studio_detail', '标题「%s」；正文「%s」；按钮 %s / %s（用例写 OK，产品确认文案意思一致即可）'
+                 % (title, message, cancel.text, confirm.text)))
+        finally:
+            _restore_switches(android)
+    guard(android, request, action)
+
 
 
 def pair_014(android, request):

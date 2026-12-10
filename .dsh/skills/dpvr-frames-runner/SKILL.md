@@ -82,6 +82,18 @@ description: 启动工作台、批量执行、查看证据与报告、回填 Exc
 
 批量脚本 `work/tmp/batch.py` 的证据在 `work/tmp/batch/<批次>/evidence/NNN-<node>/`，同时有 `NNN.log`、`case-result.json`、`case-logcat.txt` 和批次 `status.json`。合并后才会复制到 `runs/<run_id>/evidence/`。
 
+## 单条交互式执行（P1 逐条过用例）
+
+逐条跑、逐条看结果的场景用 `work/tmp/run_one.py <用例编号>`：只跑一条，日志和截图落在 `work/tmp/p1run/<编号>/`（`pytest.log` + `evidence/NNN-*.png|.xml`），结果写 `result.json`。
+
+**每条 PASS 之后必须回填「自动化编号」**（业务方要求，不用等提醒）：
+
+```powershell
+.venv\Scripts\python.exe work\tmp\fill_auto_id.py <用例编号>
+```
+
+不带参数时扫 `work/tmp/p1run/*/result.json` 里所有 PASS 的用例。只写「自动化编号」列，值取注册表 `automation_id`，已同值就跳过；不动实际结果/备注/正文。
+
 ## 结果与报告
 
 - `PASS/FAIL/ERROR/BLOCKED/SKIPPED/NOT_IMPLEMENTED/NOT_APPLICABLE/NOT_RUN/INTERRUPTED` 的含义见 `dpvr-frames-cases`。

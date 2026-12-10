@@ -108,7 +108,7 @@ G02 当前覆盖入口自动跳转、Begin、左右滑、Skip 取消/确认、Do
 - 电量 `tv_battery_percent`；
 - 4 个功能卡片：Visual Search / Recorder / Voice Assistant / Translation；
 - 右上角 `devices_menu` 进设备管理，`frames_settings` 进设置；
-- 底部 4 个 tab：首页 / AI 对话记录 / 空间 / 我的。
+- 底部 4 个 tab，`content-desc` 依次是 `Home` / `Voice Assistant` / `Gallery` / `Settings`（左→右，2026-12-09 真机实测）；`PAIR_001` 已按这 4 个断言，用例表 1.3 同步改成「首页/语音助手/图片/设置四个图标」。
 
 `HomeDevicePage` 关键行为：
 
@@ -134,6 +134,9 @@ G02 当前覆盖入口自动跳转、Begin、左右滑、Skip 取消/确认、Do
   - 现场搜到的同型号陌生眼镜（如 G3_0603）不要绑，归属不明且影响后续用例；
   - 多设备用例（H-DM_061/062/063/082/088/089/098/099/106/109 等）已在 `tools/build_full_registry.py` 标记跳过。
 - PAIR_002 只实现了“蓝牙开关”场景；位置服务、蓝牙权限、位置权限三项还需要各自弹窗截图和扩展。
+- 配对前检测弹窗实测文案（2026-12-09，1.0.4-debug）：蓝牙关闭 → 标题 `Bluetooth is off`，正文 `Please turn on Bluetooth to find and connect to nearby glasses.`；位置关闭 → 标题 `Location Service Off`，正文 `Please enable location services to find and connect to nearby glasses`。两个弹窗按钮都是 `Cancel` / `Turn on`，控件 id 是 `btn_cancel` / `btn_confirm`（**不是** `tv_cancel` / `tv_confirm`）；`_dialog_case` 仍按 `tv_*` 取按钮，PAIR_010/011/013/015/016 跑到时会取不到，改之前先确认每类弹窗真实 id。
+- 点检测弹窗的 `Turn on` 会把“开蓝牙”交给系统：先关掉 APP 弹窗，再弹系统框 `DPVR Frames is asking to turn on Bluetooth.` / `Deny` / `Allow`，点 Allow 后回到未绑定首页。用例只写了“点 OK 关弹窗、返回来源页面”，没写这个系统确认；`_allow_bluetooth_prompt()` 已专门处理并截图（PAIR_013）。
+- PAIR_003 已按用例步骤 2 跑完整链路（2026-12-09 真机通过）：关蓝牙+关位置 → 点 Add Device 弹蓝牙提示 → 点 `Turn on` 开蓝牙（系统若弹“允许开启蓝牙”会被点掉）→ 再点 Add Device 弹位置提示 → 打开位置 → 进入 `Select Your Glasses` 型号页；`finally` 恢复蓝牙与位置。
 - PAIR_065/094（2026-12-03 定位）：失败现场实际停在**使用引导欢迎页**（`Explore Glasses` + Begin + Skip），不是没回到未绑定首页。`unbound_home()` 已补引导页分支（走既有 Skip 二次确认），再由下一轮按已绑定首页解绑；PAIR_053 的旧描述不再准确，不要按“解绑后 30~45 秒”去放宽等待。
 - UG_007 右滑上一页：解绑 60 秒冷却期内 UiAutomator2 instrumentation 偶发崩溃（`instrumentation process is not running`），重跑可过；属于设备侧偶发，不是用例逻辑。
 - UG_018（2026-12-07 20:25 定位，run `20261207_200354_5dec74f9`）：报「重新绑定后未进入使用引导入口页」，但 018/019 截图和 XML 都在入口页（Explore Glasses + Begin）。真实原因是**绑定后系统蓝牙确认框迟到**：`observe_late_pairing` 的 30 秒观察窗口内没弹框（`bluetooth-prompt-count` 记为 0）就先返回，约 1.4 秒后 `com.android.settings/.bluetooth.BluetoothPairingDialog` 才盖上来，`on_tutorial()` 用当前 Activity 判页面，于是把“引导页被系统框遮住”误判成“没进入引导”。已把三处“绑定后单次快照判引导页”改成 `android.wait(...)` 等待（等待期间由 `Popups.handle()` 确认配对框，实测 UG_017 里的同款系统框就是被它点掉的）：`G1G3G6全量/cases/test_full_g02_guide.py` 的 `_enter_tutorial()`、UG_001，以及共享的 `studio/guide.py` `GuidePage.begin()`（UG_024 走这条）。超时才报原来的断言，真失败仍是 FAIL；另加了 `android.settle()`，在 `_enter_tutorial()`、`enter_guide()`、`GuidePage.begin()/done_to_home()` 做页面判断前先让公共弹窗处理器关掉 APP 更新/固件更新/系统蓝牙确认等非测试弹窗（2026-12-08 真机复跑 UG_018 通过）。
@@ -153,4 +156,4 @@ G02 当前覆盖入口自动跳转、Begin、左右滑、Skip 取消/确认、Do
 
 - 改 `studio/pairing.py` 的流程、等待、恢复逻辑时，同步更新本页。
 - 新增型号或多设备能力时，先补配置和型号校验，再加用例。
-- 最后核对：2026-12-08。
+- 最后核对：2026-12-09（PAIR_001 底部 4 tab 断言）。
