@@ -134,6 +134,7 @@ G02 当前覆盖入口自动跳转、Begin、左右滑、Skip 取消/确认、Do
   - 现场搜到的同型号陌生眼镜（如 G3_0603）不要绑，归属不明且影响后续用例；
   - 多设备用例（H-DM_061/062/063/082/088/089/098/099/106/109 等）已在 `tools/build_full_registry.py` 标记跳过。
 - PAIR_002 只实现了“蓝牙开关”场景；位置服务、蓝牙权限、位置权限三项还需要各自弹窗截图和扩展。
+- 检测弹窗按钮控件 id **两个版本不同**：1.0.4-debug 是 `btn_cancel`/`btn_confirm`，1.0.3-debug 是 `btn_secondary`/`btn_primary`（文案都是 Cancel / Turn on）。`_dialog_button()` 已用 `DIALOG_BUTTON_IDS` 双版本兼容，新写弹窗断言时走它，别再直接按某个 id 取。
 - 配对前检测弹窗实测文案（2026-12-09，1.0.4-debug）：蓝牙关闭 → 标题 `Bluetooth is off`，正文 `Please turn on Bluetooth to find and connect to nearby glasses.`；位置关闭 → 标题 `Location Service Off`，正文 `Please enable location services to find and connect to nearby glasses`。两个弹窗按钮都是 `Cancel` / `Turn on`，控件 id 是 `btn_cancel` / `btn_confirm`（**不是** `tv_cancel` / `tv_confirm`）；`_dialog_case` 仍按 `tv_*` 取按钮，PAIR_010/011/013/015/016 跑到时会取不到，改之前先确认每类弹窗真实 id。
 - 点检测弹窗的 `Turn on` 会把“开蓝牙”交给系统：先关掉 APP 弹窗，再弹系统框 `DPVR Frames is asking to turn on Bluetooth.` / `Deny` / `Allow`，点 Allow 后回到未绑定首页。用例只写了“点 OK 关弹窗、返回来源页面”，没写这个系统确认；`_allow_bluetooth_prompt()` 已专门处理并截图（PAIR_013）。
 - PAIR_003 已按用例步骤 2 跑完整链路（2026-12-09 真机通过）：关蓝牙+关位置 → 点 Add Device 弹蓝牙提示 → 点 `Turn on` 开蓝牙（系统若弹“允许开启蓝牙”会被点掉）→ 再点 Add Device 弹位置提示 → 打开位置 → 进入 `Select Your Glasses` 型号页；`finally` 恢复蓝牙与位置。

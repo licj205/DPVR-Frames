@@ -7,6 +7,13 @@ description: 处理设备、ADB、Appium 会话、前台恢复、系统弹窗、
 
 这一层只解决“能不能稳定看到并操作真实页面”。业务判断不写在这里；页面对象（`studio/*.py`）也不应该各自复制兼容代码。
 
+## 换手机后（2026-12-10 换到 Pixel 6a）
+
+- 手机 serial 变了：`work/tmp/run_one.py` 已改成自动识别唯一在线设备，多台时用环境变量 `GLASSES_PHONE` 指定。
+- **Appium 必须在完全权限下启动**：沙箱内 Appium 调 adb 会 `spawn EPERM`，会话报 "Could not find a connected Android device in 20000ms"。日志里能看到 `Error while getting connected devices. Original error: spawn EPERM`。
+- Pixel 6a 实测：Android 16、`persist.sys.locale=en-US`，adb 直接可用，不需要额外装驱动。
+- 截屏别用 `adb exec-out screencap -p > file`（PowerShell 会破坏二进制），改成设备内截图再 `adb pull`。
+
 ## 设备角色
 
 | 角色 | 作用 | 典型值 |

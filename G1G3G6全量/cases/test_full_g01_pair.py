@@ -789,9 +789,19 @@ def _bluetooth_on(android):
                        'bluetooth_on').strip() == '1'
 
 
+# 1.0.4-debug 用 btn_cancel/btn_confirm，1.0.3-debug 用 btn_secondary/btn_primary
+DIALOG_BUTTON_IDS = {'btn_cancel': ('btn_cancel', 'btn_secondary'),
+                     'btn_confirm': ('btn_confirm', 'btn_primary')}
+
+
 def _dialog_button(android, rid):
-    return next((e for e in android.driver.find_elements('id', package(android) + ':id/' + rid)
-                 if e.is_displayed()), None)
+    """按逻辑名取检测弹窗按钮，兼容两版控件的 id。"""
+    for candidate in DIALOG_BUTTON_IDS.get(rid, (rid,)):
+        found = next((e for e in android.driver.find_elements('id', package(android) + ':id/' + candidate)
+                      if e.is_displayed()), None)
+        if found is not None:
+            return found
+    return None
 
 
 def _turn_on_bluetooth(android, timeout=25):
@@ -1001,7 +1011,27 @@ def pair_010(android, request):
 
 
 def pair_014(android, request):
-    _dialog_case(android, request, 'PAIR_014', 'show')
+    def action():
+        try:
+            # 前提是"位置服务关闭"，蓝牙必须是开的，否则先弹蓝牙提示
+            _set_switch(android, bluetooth=True, location=False)
+            _add_device(android)
+            _detect_dialog(android)
+            title, message = _dialog_texts(android)
+            android.capture('PAIR_014-dialog')
+            assert 'location' in title.lower() and 'off' in title.lower(), (
+                '弹窗标题不是位置服务关闭：' + title)
+            low = message.lower()
+            assert 'location' in low and 'nearby glasses' in low, (
+                '弹窗正文与用例描述不符：' + message)
+            cancel, confirm = _dialog_button(android, 'btn_cancel'), _dialog_button(android, 'btn_confirm')
+            assert cancel is not None and confirm is not None, '弹窗缺少 Cancel / 确认按钮（用例 1.3）'
+            request.node.user_properties.append(
+                ('studio_detail', '标题「%s」；正文「%s」；按钮 %s / %s'
+                 % (title, message, cancel.text, confirm.text)))
+        finally:
+            _restore_switches(android)
+    guard(android, request, action)
 
 
 def pair_011(android, request):
@@ -1009,7 +1039,25 @@ def pair_011(android, request):
 
 
 def pair_015(android, request):
-    _dialog_case(android, request, 'PAIR_015', 'cancel')
+    def action():
+        try:
+            # 位置弹窗的前提是蓝牙开着，否则会先弹蓝牙提示
+            _set_switch(android, bluetooth=True, location=False)
+            _add_device(android)
+            _detect_dialog(android)
+            title, _ = _dialog_texts(android)
+            assert 'location' in title.lower(), '弹窗不是位置服务关闭：' + title
+            cancel = _dialog_button(android, 'btn_cancel')
+            assert cancel is not None, '位置弹窗没有 Cancel'
+            cancel.click()
+            android.wait(lambda: _dialog_button(android, 'btn_confirm') is None, '位置弹窗关闭', 20)
+            android.capture('PAIR_015-after-cancel')
+            assert android.find('pair.add') is not None, 'Cancel 后没有回到未绑定首页'
+            request.node.user_properties.append(
+                ('studio_detail', '位置弹窗点 Cancel 后关闭，回到未绑定首页。'))
+        finally:
+            _restore_switches(android)
+    guard(android, request, action)
 
 
 def pair_013(android, request):

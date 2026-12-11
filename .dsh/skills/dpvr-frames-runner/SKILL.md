@@ -102,6 +102,7 @@ description: 启动工作台、批量执行、查看证据与报告、回填 Exc
 - “仅 P0/P1”按注册表的 `effective_priority`（模块内重排后的值）过滤，不按表格原始优先级；G05 这类没有原始 P0 的模块正是靠它被选中。
 - `results.xlsx` 是**新文件**，不会覆盖模板或旧轮次；目标已存在会报错。要保留每轮结果，用新的 run_id。
 - `manifest.json` 的 `export` 为 `SUCCESS/ERROR/SKIPPED`，导错不影响已产生的 results，但交付前必须核对。
+- 要把 FAIL 提成禅道 Bug 单时，用 `dpvr-frames-bug-report`：先按 `evidence/<自动化编号>/` 的截图、`steps.jsonl`、`case-logcat.txt` 分诊（ERROR/BLOCKED 不等于产品 Bug），再按单子格式取证写单。
 
 ## 本机批次脚本
 

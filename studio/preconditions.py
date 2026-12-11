@@ -223,7 +223,10 @@ def prepare_login(android):
         android.log('login-precondition', '账号状态未知，经账号页确认后恢复登录')
         auth.home()
         if auth.el('hint').text != auth.email:
-            raise TestBlocked(f'当前账号不是指定测试账号：{auth.el("hint").text}；不自动切换账号。')
+            if os.environ.get('GLASSES_ALLOW_ANY_ACCOUNT') != '1':
+                raise TestBlocked(f'当前账号不是指定测试账号：{auth.el("hint").text}；不自动切换账号。')
+            android.log('login-precondition',
+                        '账号与配置不一致，按 GLASSES_ALLOW_ANY_ACCOUNT 放行：' + auth.el('hint').text)
 
     android.wait(lambda: self_managed_state() or auth.all('tabIcon') or auth.has('tv_login_by_email'),
                  '登录完成后回到主流程', 20)
