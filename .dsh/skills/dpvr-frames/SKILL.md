@@ -106,7 +106,9 @@ description: DPVR Frame（G1/G3/G6）App 自动化测试仓的总览与导航。
 | G14 会议纪要/录音机 | `dpvr-frames-meeting` |
 | G11 应用授权、G12 APP 保活、G13 AI 模型（已跳过） | `dpvr-frames-deferred` |
 | 新增/修改用例、注册表、工作簿编号与结果列 | `dpvr-frames-cases` |
+| 全量/冒烟 Excel 用例的编写、判重与标色合入 | `dpvr-frames-excel-cases` |
 | 跑工作台、批量执行、证据、报告、回填 | `dpvr-frames-runner` |
+| 把失败证据写成禅道 Bug 单（提 Bug、逐条分析） | `dpvr-frames-bug-report` |
 | ADB、Appium 会话、弹窗、权限、语言、服务启动 | `dpvr-frames-device` |
 
 G11 应用授权、G12 APP 保活、G13 AI 模型已按业务方要求整块跳过（原因写在各用例的 `skip_reason`）。要查看现状或恢复这些模块，读 `dpvr-frames-deferred`；恢复前先确认范围和设备/语音前置。
